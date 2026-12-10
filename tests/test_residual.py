@@ -1,0 +1,51 @@
+from flow import Graph
+from flow.residual import ResidualArc, ResidualNetwork
+
+
+def test_available_arcs_follow_changes_to_the_flow() -> None:
+    graph = Graph()
+    a = graph.add_vertex()
+    b = graph.add_vertex()
+    edge = graph.add_edge(a, b, 5)
+    network = ResidualNetwork(graph)
+
+    assert network.available_from(a) == [ResidualArc(b, edge.id, True, 5)]
+    assert network.available_from(b) == []
+
+    network.state.add_flow(edge.id, 3)
+    assert network.available_from(a) == [ResidualArc(b, edge.id, True, 2)]
+    assert network.available_from(b) == [ResidualArc(a, edge.id, False, 3)]
+
+    network.state.add_flow(edge.id, 2)
+    assert network.available_from(a) == []
+    network.state.cancel_flow(edge.id, 5)
+    assert network.available_from(a) == [ResidualArc(b, edge.id, True, 5)]
+    assert network.available_from(b) == []
+
+
+def test_opposite_edges_offer_distinct_arcs_to_the_same_vertex() -> None:
+    graph = Graph()
+    a = graph.add_vertex()
+    b = graph.add_vertex()
+    ab = graph.add_edge(a, b, 5)
+    ba = graph.add_edge(b, a, 7)
+    network = ResidualNetwork(graph)
+    network.state.add_flow(ab.id, 3)
+
+    assert set(network.available_from(b)) == {
+        ResidualArc(a, ab.id, False, 3),
+        ResidualArc(a, ba.id, True, 7),
+    }
+
+
+def test_isolated_vertex_and_zero_capacity_edge_offer_no_arcs() -> None:
+    graph = Graph()
+    a = graph.add_vertex()
+    b = graph.add_vertex()
+    isolated = graph.add_vertex()
+    graph.add_edge(a, b, 0)
+    network = ResidualNetwork(graph)
+
+    assert network.available_from(isolated) == []
+    assert network.available_from(a) == []
+    assert network.available_from(b) == []
