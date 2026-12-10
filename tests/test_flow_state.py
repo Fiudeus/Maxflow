@@ -60,3 +60,27 @@ def test_add_flow_requires_a_known_integer_edge_id(
         state.add_flow(edge_id, 1)
 
     assert state.flow_on(1) == 0
+
+
+def test_cancel_flow_frees_capacity_on_the_selected_edge(state: FlowState) -> None:
+    state.add_flow(1, 3)
+    state.add_flow(2, 2)
+
+    state.cancel_flow(1, 2)
+
+    assert state.flow_on(1) == 1
+    assert state.remaining_capacity(1) == 4
+    assert state.flow_on(2) == 2
+
+    state.cancel_flow(1, 1)
+    assert state.flow_on(1) == 0
+
+
+def test_cancel_flow_rejects_more_than_current_flow(state: FlowState) -> None:
+    state.add_flow(1, 3)
+    state.cancel_flow(1, 2)
+
+    with pytest.raises(ValueError):
+        state.cancel_flow(1, 2)
+
+    assert state.flow_on(1) == 1
