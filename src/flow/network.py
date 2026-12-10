@@ -1,0 +1,54 @@
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Edge:
+    id: int
+    source: int
+    target: int
+    capacity: int
+
+
+class Graph:
+    """A directed graph with integer edge capacities."""
+
+    def __init__(self) -> None:
+        self._vertices: set[int] = set()
+        self._edges: dict[tuple[int, int], Edge] = {}
+        self._next_vertex_id = 1
+        self._next_edge_id = 1
+
+    @property
+    def vertices(self) -> frozenset[int]:
+        return frozenset(self._vertices)
+
+    @property
+    def edges(self) -> tuple[Edge, ...]:
+        return tuple(self._edges.values())
+
+    def add_vertex(self) -> int:
+        vertex_id = self._next_vertex_id
+        self._vertices.add(vertex_id)
+        self._next_vertex_id += 1
+        return vertex_id
+
+    def add_edge(self, source: int, target: int, capacity: int) -> Edge:
+        if type(source) is not int or type(target) is not int:
+            raise TypeError("Vertex IDs must be integers")
+        if source not in self._vertices or target not in self._vertices:
+            raise ValueError("Both edge endpoints must exist")
+        if source == target:
+            raise ValueError("Self-loops are not allowed")
+        if type(capacity) is not int:
+            raise TypeError("Capacity must be an integer")
+        if capacity < 0:
+            raise ValueError("Capacity must be non-negative")
+
+        endpoints = (source, target)
+        if endpoints in self._edges:
+            raise ValueError(f"Edge {source} -> {target} already exists")
+
+        edge = Edge(self._next_edge_id, source, target, capacity)
+        self._edges[endpoints] = edge
+        self._next_edge_id += 1
+        return edge
