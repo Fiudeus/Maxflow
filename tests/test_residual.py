@@ -49,3 +49,19 @@ def test_isolated_vertex_and_zero_capacity_edge_offer_no_arcs() -> None:
     assert network.available_from(isolated) == []
     assert network.available_from(a) == []
     assert network.available_from(b) == []
+
+
+def test_new_calculation_uses_edited_edges_and_starts_with_zero_flow() -> None:
+    graph = Graph()
+    a, b, c = [graph.add_vertex() for _ in range(3)]
+    graph.add_edge(a, b, 5)
+    ac = graph.add_edge(a, c, 7)
+    original = ResidualNetwork(graph)
+    original.state.add_flow(ac.id, 3)
+
+    graph.remove_vertex(b)
+    graph.set_capacity(ac.id, 4)
+    edited = ResidualNetwork(graph)
+
+    assert edited.available_from(a) == [ResidualArc(c, ac.id, True, 4)]
+    assert edited.available_from(c) == []

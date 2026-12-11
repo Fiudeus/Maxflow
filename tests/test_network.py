@@ -19,6 +19,60 @@ def test_add_vertex_assigns_an_id_and_stores_the_vertex() -> None:
     assert graph.vertices == {1, 2}
 
 
+def test_remove_vertex_deletes_only_its_incoming_and_outgoing_edges(graph: Graph) -> None:
+    graph.add_vertex()
+    graph.add_edge(1, 2, 5)
+    graph.add_edge(2, 1, 7)
+    remaining = graph.add_edge(1, 3, 4)
+    graph.add_edge(2, 3, 0)
+
+    graph.remove_vertex(2)
+
+    assert graph.vertices == {1, 3}
+    assert graph.edges == (remaining,)
+    with pytest.raises(ValueError):
+        graph.add_edge(1, 2, 5)
+
+
+def test_remove_isolated_vertex_does_not_reuse_its_id(graph: Graph) -> None:
+    graph.remove_vertex(2)
+
+    assert graph.vertices == {1}
+    assert graph.add_vertex() == 3
+
+
+def test_incident_edges_follow_edits_at_both_ends(graph: Graph) -> None:
+    graph.add_vertex()
+    forward = graph.add_edge(1, 2, 5)
+    backward = graph.add_edge(2, 1, 7)
+    other = graph.add_edge(1, 3, 4)
+    assert graph.incident_edges(1) == (forward, backward, other)
+    assert graph.incident_edges(2) == (forward, backward)
+
+    updated = graph.set_capacity(forward.id, 9)
+    graph.remove_edge(backward.id)
+    assert graph.incident_edges(1) == (updated, other)
+    assert graph.incident_edges(2) == (updated,)
+
+    graph.remove_vertex(2)
+    assert graph.incident_edges(1) == (other,)
+    graph.remove_vertex(1)
+    assert graph.edges == ()
+    assert graph.incident_edges(3) == ()
+
+
+@pytest.mark.parametrize("vertex_id,error", [(3, KeyError), (True, TypeError), (1.0, TypeError)])
+def test_invalid_vertex_removal_preserves_graph(
+    graph: Graph, vertex_id: object, error: type[Exception]
+) -> None:
+    edge = graph.add_edge(1, 2, 5)
+    with pytest.raises(error):
+        graph.remove_vertex(vertex_id)
+
+    assert graph.vertices == {1, 2}
+    assert graph.edges == (edge,)
+
+
 def test_add_edge_stores_direction_and_capacity(graph: Graph) -> None:
     edge = graph.add_edge(1, 2, 10)
 

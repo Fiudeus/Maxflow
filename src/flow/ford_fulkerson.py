@@ -4,6 +4,8 @@ from .results import FlowResult, FlowStep
 
 
 class FordFulkerson:
+    """Run on a fixed graph. Create a new solver after editing the graph."""
+
     def __init__(self, graph: Graph, source: int, sink: int) -> None:
         if type(source) is not int or type(sink) is not int:
             raise TypeError("Source and sink IDs must be integers")
