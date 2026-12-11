@@ -75,3 +75,54 @@ def test_duplicate_edge_does_not_replace_original(graph: Graph) -> None:
         graph.add_edge(1, 2, 20)
 
     assert graph.edges == (original,)
+
+
+def test_set_capacity_updates_only_the_selected_edge(graph: Graph) -> None:
+    forward = graph.add_edge(1, 2, 50)
+    backward = graph.add_edge(2, 1, 7)
+    snapshot = graph.edges
+
+    updated = graph.set_capacity(forward.id, 0)
+
+    assert (updated.id, updated.source, updated.target, updated.capacity) == (forward.id, 1, 2, 0)
+    assert graph.edges == (updated, backward)
+    assert snapshot[0].capacity == 50
+    with pytest.raises(ValueError):
+        graph.add_edge(1, 2, 5)
+
+
+def test_remove_edge_frees_its_direction_and_retires_its_id(graph: Graph) -> None:
+    forward = graph.add_edge(1, 2, 50)
+    backward = graph.add_edge(2, 1, 7)
+
+    graph.remove_edge(forward.id)
+    assert graph.edges == (backward,)
+    assert graph.vertices == {1, 2}
+
+    new_edge = graph.add_edge(1, 2, 5)
+    assert new_edge.id > backward.id
+    with pytest.raises(KeyError):
+        graph.remove_edge(forward.id)
+    assert graph.edges == (backward, new_edge)
+
+
+@pytest.mark.parametrize("capacity,error", [(-1, ValueError), (2.5, TypeError), (True, TypeError)])
+def test_invalid_capacity_preserves_edge(
+    graph: Graph, capacity: object, error: type[Exception]
+) -> None:
+    edge = graph.add_edge(1, 2, 5)
+    with pytest.raises(error):
+        graph.set_capacity(edge.id, capacity)
+    assert graph.edges == (edge,)
+
+
+@pytest.mark.parametrize("edge_id,error", [(99, KeyError), (True, TypeError), (1.0, TypeError)])
+def test_edit_requires_existing_integer_edge_id(
+    graph: Graph, edge_id: object, error: type[Exception]
+) -> None:
+    edge = graph.add_edge(1, 2, 5)
+    with pytest.raises(error):
+        graph.set_capacity(edge_id, 10)
+    with pytest.raises(error):
+        graph.remove_edge(edge_id)
+    assert graph.edges == (edge,)

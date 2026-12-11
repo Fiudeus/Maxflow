@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -14,7 +14,8 @@ class Graph:
 
     def __init__(self) -> None:
         self._vertices: set[int] = set()
-        self._edges: dict[tuple[int, int], Edge] = {}
+        self._edges: dict[int, Edge] = {}
+        self._endpoints: set[tuple[int, int]] = set()
         self._next_vertex_id = 1
         self._next_edge_id = 1
 
@@ -39,16 +40,38 @@ class Graph:
             raise ValueError("Both edge endpoints must exist")
         if source == target:
             raise ValueError("Self-loops are not allowed")
+        self._validate_capacity(capacity)
+
+        endpoints = (source, target)
+        if endpoints in self._endpoints:
+            raise ValueError(f"Edge {source} -> {target} already exists")
+
+        edge = Edge(self._next_edge_id, source, target, capacity)
+        self._edges[edge.id] = edge
+        self._endpoints.add(endpoints)
+        self._next_edge_id += 1
+        return edge
+
+    def set_capacity(self, edge_id: int, capacity: int) -> Edge:
+        edge = self._edge_by_id(edge_id)
+        self._validate_capacity(capacity)
+        updated = replace(edge, capacity=capacity)
+        self._edges[edge_id] = updated
+        return updated
+
+    def remove_edge(self, edge_id: int) -> None:
+        edge = self._edge_by_id(edge_id)
+        self._endpoints.remove((edge.source, edge.target))
+        del self._edges[edge_id]
+
+    def _edge_by_id(self, edge_id: int) -> Edge:
+        if type(edge_id) is not int:
+            raise TypeError("Edge ID must be an integer")
+        return self._edges[edge_id]
+
+    @staticmethod
+    def _validate_capacity(capacity: int) -> None:
         if type(capacity) is not int:
             raise TypeError("Capacity must be an integer")
         if capacity < 0:
             raise ValueError("Capacity must be non-negative")
-
-        endpoints = (source, target)
-        if endpoints in self._edges:
-            raise ValueError(f"Edge {source} -> {target} already exists")
-
-        edge = Edge(self._next_edge_id, source, target, capacity)
-        self._edges[endpoints] = edge
-        self._next_edge_id += 1
-        return edge
