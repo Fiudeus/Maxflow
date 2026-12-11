@@ -4,6 +4,16 @@ from .residual import ResidualArc
 
 
 @dataclass(frozen=True)
+class FlowResult:
+    """Snapshot of the flow after zero or more augmentations."""
+
+    total_flow: int
+    edge_flows: dict[int, int]
+    step_count: int
+    finished: bool
+
+
+@dataclass(frozen=True)
 class FlowStep:
     """One augmentation, with residual capacities as they were before the step."""
 

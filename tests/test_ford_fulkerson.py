@@ -1,7 +1,7 @@
 import pytest
 
-from flow import Graph
-from flow.ford_fulkerson import FordFulkerson, _find_path
+from flow import FlowResult, FordFulkerson, Graph
+from flow.ford_fulkerson import _find_path
 from flow.residual import ResidualArc, ResidualNetwork
 
 
@@ -77,6 +77,7 @@ def test_second_step_cancels_the_bridge_and_increases_total_flow() -> None:
     solver = FordFulkerson(graph, s, t)
 
     first = solver.step()
+    halfway = solver.result()
     second = solver.step()
     assert first is not None and second is not None
     assert first.changes == {sa.id: 1, ab.id: 1, bt.id: 1}
@@ -84,6 +85,37 @@ def test_second_step_cancels_the_bridge_and_increases_total_flow() -> None:
     assert second.changes == {sb.id: 1, ab.id: -1, at.id: 1}
     assert second.total_flow == 2
     assert solver.step() is None
+
+    final = solver.result()
+    assert halfway == FlowResult(
+        total_flow=1, edge_flows={sa.id: 1, ab.id: 1, bt.id: 1, sb.id: 0, at.id: 0},
+        step_count=1, finished=False,
+    )
+    assert final == FlowResult(
+        total_flow=2, edge_flows={sa.id: 1, ab.id: 0, bt.id: 1, sb.id: 1, at.id: 1},
+        step_count=2, finished=True,
+    )
+    for snapshot in (halfway, final):
+        flows = snapshot.edge_flows
+        assert flows[sa.id] == flows[ab.id] + flows[at.id]
+        assert flows[sb.id] + flows[ab.id] == flows[bt.id]
+
+    assert FordFulkerson(graph, s, t).run() == final
+    resumed = FordFulkerson(graph, s, t)
+    resumed.step()
+    assert resumed.run() == final
+    assert resumed.run() == final
+
+
+def test_unreachable_sink_finishes_without_an_augmentation() -> None:
+    graph = Graph()
+    s, a, t = [graph.add_vertex() for _ in range(3)]
+    edge = graph.add_edge(s, a, 5)
+    solver = FordFulkerson(graph, s, t)
+
+    assert solver.result() == FlowResult(0, {edge.id: 0}, 0, False)
+    assert solver.run() == FlowResult(0, {edge.id: 0}, 0, True)
+    assert solver.result() == solver.run()
 
 
 @pytest.mark.parametrize(

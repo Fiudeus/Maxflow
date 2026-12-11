@@ -1,6 +1,6 @@
 from .network import Graph
 from .residual import ResidualArc, ResidualNetwork
-from .results import FlowStep
+from .results import FlowResult, FlowStep
 
 
 class FordFulkerson:
@@ -17,6 +17,7 @@ class FordFulkerson:
         self._sink = sink
         self._network = ResidualNetwork(graph)
         self._total_flow = 0
+        self._step_count = 0
         self._finished = False
 
     @property
@@ -42,7 +43,23 @@ class FordFulkerson:
                 state.cancel_flow(arc.edge_id, amount)
 
         self._total_flow += amount
+        self._step_count += 1
         return FlowStep(tuple(path), amount, self._total_flow)
+
+    def result(self) -> FlowResult:
+        """Read the current result without advancing the calculation."""
+        return FlowResult(
+            total_flow=self._total_flow,
+            edge_flows=self._network.state.copy_flows(),
+            step_count=self._step_count,
+            finished=self._finished,
+        )
+
+    def run(self) -> FlowResult:
+        """Continue from the current flow until the maximum is confirmed."""
+        while not self.finished:
+            self.step()
+        return self.result()
 
 
 def _find_path(

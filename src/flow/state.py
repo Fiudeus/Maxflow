@@ -14,6 +14,9 @@ class FlowState:
     def flow_on(self, edge_id: int) -> int:
         return self._flow[edge_id]
 
+    def copy_flows(self) -> dict[int, int]:
+        return self._flow.copy()
+
     def remaining_capacity(self, edge_id: int) -> int:
         return self._capacity[edge_id] - self._flow[edge_id]
 
