@@ -30,7 +30,7 @@ class Controller(QObject):
 
     def replace_document(self, document: GraphDocument) -> None:
         self._document = document
-        self._window.canvas.reset_graph(document.vertices)
+        self._window.canvas.reset_graph(document.vertices, document.edges)
         self._update_graph_info()
         self._update_terminals()
         self._update_properties()

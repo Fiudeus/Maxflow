@@ -3,7 +3,9 @@ from math import cos, pi, sin
 from PySide6.QtCore import QObject, QPointF, QRectF, Qt
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
 
-from .items import VertexItem
+from flow import Edge
+
+from .items import EdgeItem, VertexItem
 
 
 class GraphScene(QGraphicsScene):
@@ -12,14 +14,15 @@ class GraphScene(QGraphicsScene):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._vertices: dict[int, VertexItem] = {}
+        self._edges: dict[int, EdgeItem] = {}
         self._terminal_ids: set[int] = set()
 
     def has_vertices(self) -> bool:
         return bool(self._vertices)
 
     def clear(self) -> None:
-        for vertex in self._vertices.values():
-            self._remove_incident_edges(vertex)
+        for edge_id in tuple(self._edges):
+            self.remove_edge(edge_id)
         self._vertices.clear()
         self._terminal_ids.clear()
         super().clear()
@@ -43,13 +46,24 @@ class GraphScene(QGraphicsScene):
 
     def remove_vertex(self, vertex_id: int) -> None:
         vertex = self._vertices.pop(vertex_id)
-        self._remove_incident_edges(vertex)
+        for edge in vertex.incident_edges():
+            self.remove_edge(edge.edge_id)
         self._terminal_ids.discard(vertex_id)
         self.removeItem(vertex)
 
-    def _remove_incident_edges(self, vertex: VertexItem) -> None:
-        for edge in vertex.incident_edges():
-            self.removeItem(edge)
+    def add_edge(self, edge: Edge) -> None:
+        if edge.id in self._edges:
+            raise ValueError("Edge already exists in the scene")
+
+        source = self._vertices[edge.source]
+        target = self._vertices[edge.target]
+        item = EdgeItem(edge, source, target)
+        self.addItem(item)
+        self._edges[edge.id] = item
+
+    def remove_edge(self, edge_id: int) -> None:
+        edge = self._edges.pop(edge_id)
+        self.removeItem(edge)
 
     def show_terminals(self, source: int | None, sink: int | None) -> None:
         current = {i for i in (source, sink) if i is not None}

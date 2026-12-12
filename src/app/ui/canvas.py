@@ -2,6 +2,8 @@ from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QContextMenuEvent, QMouseEvent, QPainter, QPixmap, QResizeEvent
 from PySide6.QtWidgets import QFrame, QGraphicsView, QLabel, QMenu
 
+from flow import Edge
+
 from .items import VertexItem
 from .scene import GraphScene
 
@@ -43,7 +45,7 @@ class GraphCanvas(QGraphicsView):
     def show_empty_hint(self, visible: bool) -> None:
         self._empty_hint.setVisible(visible)
 
-    def reset_graph(self, vertex_ids: frozenset[int]) -> None:
+    def reset_graph(self, vertex_ids: frozenset[int], edges: tuple[Edge, ...]) -> None:
         self.graph_scene.clear()
         self.resetTransform()
         area = QRectF(self.viewport().rect())
@@ -51,6 +53,8 @@ class GraphCanvas(QGraphicsView):
         for vertex_id in vertex_ids:
             self.graph_scene.add_vertex(vertex_id, area.center())
         self.graph_scene.arrange_in_circle(area)
+        for edge in edges:
+            self.graph_scene.add_edge(edge)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
