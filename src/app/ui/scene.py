@@ -1,7 +1,7 @@
 from math import cos, pi, sin
 
-from PySide6.QtCore import QObject, QPointF, QRectF, Qt
-from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
+from PySide6.QtCore import QObject, QPointF, QRectF
+from PySide6.QtWidgets import QGraphicsScene
 
 from flow import Edge
 
@@ -29,14 +29,6 @@ class GraphScene(QGraphicsScene):
         self._vertices.clear()
         self._terminal_ids.clear()
         super().clear()
-
-    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        super().mouseReleaseEvent(event)
-        if event.button() == Qt.MouseButton.LeftButton:
-            bounds = self.sceneRect()
-            for item in self.selectedItems():
-                bounds = bounds.united(item.sceneBoundingRect())
-            self.setSceneRect(bounds)
 
     def add_vertex(self, vertex_id: int, position: QPointF) -> None:
         if vertex_id in self._vertices:
@@ -112,5 +104,3 @@ class GraphScene(QGraphicsScene):
             angle = pi + 2 * pi * index / count
             offset = QPointF(radius * cos(angle), radius * sin(angle))
             self._vertices[vertex_id].setPos(center + offset)
-
-        self.setSceneRect(area.united(self.itemsBoundingRect()))

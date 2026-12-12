@@ -89,7 +89,7 @@ class Controller(QObject):
     def _update_graph_info(self) -> None:
         vertices = self._document.vertex_count
         self._window.panel.show_counts(vertices, self._document.edge_count)
-        self._window.canvas.show_empty_hint(vertices == 0)
+        self._window.canvas.set_graph_empty(vertices == 0)
 
     def _set_source(self, vertex_id: int | None) -> None:
         self._set_terminal(self._document.set_source, vertex_id, self._document.sink)

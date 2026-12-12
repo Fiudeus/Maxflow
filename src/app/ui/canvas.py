@@ -9,6 +9,8 @@ from PySide6.QtGui import (
     QPixmap,
     QResizeEvent,
     QShortcut,
+    QTransform,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import QFrame, QGraphicsLineItem, QGraphicsView, QLabel, QMenu
 
@@ -19,6 +21,11 @@ from .scene import GraphScene
 
 
 class GraphCanvas(QGraphicsView):
+    ZOOM_STEP = 1.2
+    MIN_ZOOM = 0.001
+    MAX_ZOOM = 4.0
+    FIT_MARGIN = 20
+
     vertex_requested = Signal(QPointF)
     edge_requested = Signal(int, int)
     vertex_removal_requested = Signal(int)
@@ -30,11 +37,14 @@ class GraphCanvas(QGraphicsView):
         super().__init__()
         self.graph_scene = GraphScene(self)
         self.setScene(self.graph_scene)
-        self.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setResizeAnchor(self.ViewportAnchor.AnchorViewCenter)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setMinimumWidth(240)
 
+        self._pan_start: QPoint | None = None
         self._edge_source: VertexItem | None = None
         self._preview = QGraphicsLineItem()
         self._preview.setPen(QPen(EdgeItem.HIGHLIGHT, 2, Qt.PenStyle.DashLine))
@@ -60,27 +70,70 @@ class GraphCanvas(QGraphicsView):
         self._empty_hint.setMargin(12)
         self._empty_hint.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def show_empty_hint(self, visible: bool) -> None:
-        self._empty_hint.setVisible(visible)
+    def set_graph_empty(self, empty: bool) -> None:
+        self._empty_hint.setVisible(empty)
+        if empty:
+            self.resetTransform()
+            self.setSceneRect(QRectF(self.viewport().rect()))
 
     def reset_graph(self, vertex_ids: frozenset[int], edges: tuple[Edge, ...]) -> None:
         self._clear_edge_preview()
         self.graph_scene.clear()
-        self.resetTransform()
         area = QRectF(self.viewport().rect())
-        self.graph_scene.setSceneRect(area)
         for vertex_id in vertex_ids:
             self.graph_scene.add_vertex(vertex_id, area.center())
         self.graph_scene.arrange_in_circle(area)
         for edge in edges:
             self.graph_scene.add_edge(edge)
+        if self.isVisible():
+            self._fit_graph()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._empty_hint.setGeometry(self.viewport().rect())
-        visible = QRectF(self.viewport().rect())
+        if not self.graph_scene.has_vertices():
+            self.setSceneRect(QRectF(self.viewport().rect()))
+        elif not event.oldSize().isValid():
+            self._fit_graph()
+        else:
+            self._center_view(self._visible_area().center())
+
+    def _visible_area(self) -> QRectF:
+        return self.mapToScene(self.viewport().rect()).boundingRect()
+
+    def _center_view(self, center: QPointF) -> None:
+        area = self._visible_area()
+        area.moveCenter(center)
+        # Leave room to scroll in every direction, even for a single vertex.
+        width, height = area.width(), area.height()
+        self.setSceneRect(area.adjusted(-width, -height, width, height))
+        self.centerOn(center)
+
+    def _fit_graph(self) -> None:
         bounds = self.graph_scene.itemsBoundingRect()
-        self.graph_scene.setSceneRect(visible.united(bounds))
+        if bounds.isEmpty():
+            return
+        width = max(1, self.viewport().width() - 2 * self.FIT_MARGIN)
+        height = max(1, self.viewport().height() - 2 * self.FIT_MARGIN)
+        zoom = min(1.0, width / bounds.width(), height / bounds.height())
+        self.setTransform(QTransform.fromScale(zoom, zoom))
+        self._center_view(bounds.center())
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        event.accept()
+        if not self.graph_scene.has_vertices():
+            return
+        steps = event.angleDelta().y() / 120
+        current = self.transform().m11()
+        minimum = min(self.MIN_ZOOM, current)
+        zoom = max(minimum, min(self.MAX_ZOOM, current * self.ZOOM_STEP**steps))
+        if zoom == current:
+            return
+        point = event.position().toPoint()
+        anchor = self.mapToScene(point)
+        self.setTransform(QTransform.fromScale(zoom, zoom))
+        offset = anchor - self.mapToScene(point)
+        self._center_view(self._visible_area().center() + offset)
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         if self._edge_source is not None:
@@ -107,13 +160,17 @@ class GraphCanvas(QGraphicsView):
         menu.addSeparator()
         arrange = menu.addAction("Расположить по кругу")
         arrange.setEnabled(self.graph_scene.has_vertices())
+        fit = menu.addAction("Вписать граф в окно")
+        fit.setEnabled(self.graph_scene.has_vertices())
 
         action = menu.exec(event.globalPos())
         if action is create:
             self.vertex_requested.emit(position)
         elif action is arrange:
-            visible = self.mapToScene(self.viewport().rect()).boundingRect()
-            self.graph_scene.arrange_in_circle(visible)
+            self.graph_scene.arrange_in_circle(QRectF(self.viewport().rect()))
+            self._fit_graph()
+        elif action is fit:
+            self._fit_graph()
         event.accept()
 
     def _show_vertex_menu(self, vertex: VertexItem, position: QPoint) -> None:
@@ -162,12 +219,24 @@ class GraphCanvas(QGraphicsView):
         self.setMouseTracking(False)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.MiddleButton and self.graph_scene.has_vertices():
+            self._pan_start = event.position().toPoint()
+            self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
+            event.accept()
+            return
         if self._edge_source is not None or event.button() == Qt.MouseButton.RightButton:
             event.accept()
             return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if self._pan_start is not None:
+            point = event.position().toPoint()
+            shift = self.mapToScene(self._pan_start) - self.mapToScene(point)
+            self._center_view(self._visible_area().center() + shift)
+            self._pan_start = point
+            event.accept()
+            return
         if self._edge_source is not None:
             cursor = self.mapToScene(event.position().toPoint())
             self._preview.setLine(QLineF(self._edge_source.scenePos(), cursor))
@@ -176,6 +245,14 @@ class GraphCanvas(QGraphicsView):
         super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.MiddleButton and self._pan_start is not None:
+            self._pan_start = None
+            if self._edge_source is None:
+                self.viewport().unsetCursor()
+            else:
+                self.viewport().setCursor(Qt.CursorShape.CrossCursor)
+            event.accept()
+            return
         if self._edge_source is not None and event.button() == Qt.MouseButton.LeftButton:
             source_id = self._edge_source.vertex_id
             self._clear_edge_preview()
