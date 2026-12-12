@@ -1,11 +1,15 @@
 from PySide6.QtGui import QBrush, QPainter, QPixmap
-from PySide6.QtWidgets import QFrame, QGraphicsScene, QGraphicsView
+from PySide6.QtWidgets import QFrame, QGraphicsView
+
+from .scene import GraphScene
 
 
 class GraphCanvas(QGraphicsView):
     def __init__(self) -> None:
         super().__init__()
-        self.setScene(QGraphicsScene(self))
+        self.graph_scene = GraphScene(self)
+        self.setScene(self.graph_scene)
+        self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setMinimumWidth(240)
 
