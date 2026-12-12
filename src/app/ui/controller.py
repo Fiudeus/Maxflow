@@ -30,7 +30,7 @@ class Controller(QObject):
     def replace_document(self, document: GraphDocument) -> None:
         self._document = document
         self._window.canvas.reset_graph(document.vertices)
-        self._update_counts()
+        self._update_graph_info()
         self._update_terminals()
         self._update_properties()
 
@@ -38,17 +38,18 @@ class Controller(QObject):
         vertex_id = self._document.add_vertex()
         self._window.canvas.graph_scene.add_vertex(vertex_id, position)
         self._update_terminals()
-        self._update_counts()
+        self._update_graph_info()
 
     def _remove_vertex(self, vertex_id: int) -> None:
         self._document.remove_vertex(vertex_id)
         self._window.canvas.graph_scene.remove_vertex(vertex_id)
         self._update_terminals()
-        self._update_counts()
+        self._update_graph_info()
 
-    def _update_counts(self) -> None:
-        self._window.panel.vertex_count.setNum(self._document.vertex_count)
-        self._window.panel.edge_count.setNum(self._document.edge_count)
+    def _update_graph_info(self) -> None:
+        vertices = self._document.vertex_count
+        self._window.panel.show_counts(vertices, self._document.edge_count)
+        self._window.canvas.show_empty_hint(vertices == 0)
 
     def _set_source(self, vertex_id: int | None) -> None:
         self._set_terminal(self._document.set_source, vertex_id, self._document.sink)

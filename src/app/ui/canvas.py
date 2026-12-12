@@ -1,6 +1,6 @@
 from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QContextMenuEvent, QMouseEvent, QPainter, QPixmap, QResizeEvent
-from PySide6.QtWidgets import QFrame, QGraphicsView, QMenu
+from PySide6.QtWidgets import QFrame, QGraphicsView, QLabel, QMenu
 
 from .items import VertexItem
 from .scene import GraphScene
@@ -29,6 +29,20 @@ class GraphCanvas(QGraphicsView):
             painter.fillRect(8, 8, 2, 2, dot)
         self.setBackgroundBrush(QBrush(tile))
 
+        self._empty_hint = QLabel(
+            "<h3>Создайте первую вершину</h3>"
+            "Дважды щёлкните по полотну<br>"
+            "или нажмите правую кнопку мыши.",
+            self.viewport(),
+        )
+        self._empty_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty_hint.setWordWrap(True)
+        self._empty_hint.setMargin(12)
+        self._empty_hint.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def show_empty_hint(self, visible: bool) -> None:
+        self._empty_hint.setVisible(visible)
+
     def reset_graph(self, vertex_ids: frozenset[int]) -> None:
         self.graph_scene.clear()
         self.resetTransform()
@@ -40,6 +54,7 @@ class GraphCanvas(QGraphicsView):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
+        self._empty_hint.setGeometry(self.viewport().rect())
         visible = QRectF(self.viewport().rect())
         bounds = self.graph_scene.itemsBoundingRect()
         self.graph_scene.setSceneRect(visible.united(bounds))
