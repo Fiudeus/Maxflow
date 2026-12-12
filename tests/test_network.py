@@ -19,6 +19,18 @@ def test_add_vertex_assigns_an_id_and_stores_the_vertex() -> None:
     assert graph.vertices == {1, 2}
 
 
+def test_has_vertex_tracks_removal(graph: Graph) -> None:
+    assert graph.has_vertex(1)
+    graph.remove_vertex(1)
+    assert not graph.has_vertex(1)
+
+
+@pytest.mark.parametrize("vertex_id", [True, 1.0])
+def test_has_vertex_rejects_non_integer_ids(graph: Graph, vertex_id: object) -> None:
+    with pytest.raises(TypeError):
+        graph.has_vertex(vertex_id)
+
+
 def test_remove_vertex_deletes_only_its_incoming_and_outgoing_edges(graph: Graph) -> None:
     graph.add_vertex()
     graph.add_edge(1, 2, 5)

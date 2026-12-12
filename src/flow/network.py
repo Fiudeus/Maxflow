@@ -33,6 +33,11 @@ class Graph:
     def edges(self) -> tuple[Edge, ...]:
         return tuple(self._edges.values())
 
+    def has_vertex(self, vertex_id: int) -> bool:
+        if type(vertex_id) is not int:
+            raise TypeError("Vertex ID must be an integer")
+        return vertex_id in self._incident
+
     def incident_edges(self, vertex_id: int) -> tuple[Edge, ...]:
         """Return incoming and outgoing edges in insertion order."""
         if type(vertex_id) is not int:
