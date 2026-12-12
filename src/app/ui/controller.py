@@ -40,12 +40,15 @@ class Controller(QObject):
 
     def replace_document(self, document: GraphDocument) -> None:
         self._document = document
+        self._step_changes: dict[int, int] = {}
         self._window.canvas.reset_graph(document.vertices, document.edges)
         self._update_graph_info()
         self._update_terminals()
 
     def _step(self) -> None:
-        self._document.step()
+        step = self._document.step()
+        if step is not None:
+            self._step_changes = step.changes
         self._show_calculation(self._document.result())
 
     def _run(self) -> None:
@@ -58,9 +61,11 @@ class Controller(QObject):
     def _show_calculation(self, result: FlowResult | None) -> None:
         ready = self._document.source is not None and self._document.sink is not None
         self._window.panel.show_calculation(result, ready)
+        if result is None or result.finished:
+            self._step_changes = {}
         if result is not None or self._displayed_result is not None:
             flows = result.edge_flows if result is not None else {}
-            self._window.canvas.graph_scene.show_flows(flows)
+            self._window.canvas.graph_scene.show_flows(flows, self._step_changes)
         self._displayed_result = result
         self._update_properties()
 

@@ -22,6 +22,8 @@ class EdgeItem(QGraphicsPathItem):
     LABEL_GAP = 4
     HIT_WIDTH = 8
     HIGHLIGHT = QColor("#2563eb")
+    FORWARD = QColor("#008565")
+    BACKWARD = QColor("#c2410c")
 
     def __init__(self, edge: Edge, source: VertexItem, target: VertexItem) -> None:
         super().__init__()
@@ -29,6 +31,7 @@ class EdgeItem(QGraphicsPathItem):
         self._source = source
         self._target = target
         self._curved = False
+        self._change = 0
         self._head = QPolygonF()
         self.setFlag(self.GraphicsItemFlag.ItemIsSelectable)
         self.setZValue(-1)
@@ -49,14 +52,30 @@ class EdgeItem(QGraphicsPathItem):
     def endpoints(self) -> tuple[int, int]:
         return self.edge.source, self.edge.target
 
-    def show_edge(self, edge: Edge, flow: int) -> None:
+    def show_edge(self, edge: Edge, flow: int, change: int = 0) -> None:
         self.edge = edge
         text = f"{flow}/{edge.capacity}"
-        if self._label.text() != text:
-            self.prepareGeometryChange()
-            self._label.setText(text)
-            if self.scene() is not None:
-                self.update_geometry()
+        if change:
+            sign = "+" if change > 0 else "−"
+            text += f"  ({sign}{abs(change)})"
+        if self._label.text() == text:
+            return
+
+        self.prepareGeometryChange()
+        self._change = change
+        self._label.setText(text)
+        self._label.setBrush(self._path_color() if change else QApplication.palette().text())
+        self.setZValue(-0.5 if change else -1)
+        if self.scene() is not None:
+            self.update_geometry()
+        self.update()
+
+    def _path_color(self) -> QColor:
+        if self._change > 0:
+            return self.FORWARD
+        if self._change < 0:
+            return self.BACKWARD
+        return self.HIGHLIGHT if self.isSelected() else self.pen().color()
 
     def set_curved(self, curved: bool) -> None:
         self._curved = curved
@@ -80,9 +99,12 @@ class EdgeItem(QGraphicsPathItem):
     def paint(
         self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None
     ) -> None:
-        color = self.HIGHLIGHT if self.isSelected() else self.pen().color()
-        painter.setPen(QPen(color, 2))
+        color = self._path_color()
         painter.setBrush(Qt.BrushStyle.NoBrush)
+        if self._change and self.isSelected():
+            painter.setPen(QPen(self.HIGHLIGHT, 7))
+            painter.drawPath(self.path())
+        painter.setPen(QPen(color, 3 if self._change else 2))
         painter.drawPath(self.path())
         painter.setBrush(color)
         painter.drawPolygon(self._head)
@@ -125,7 +147,10 @@ class EdgeItem(QGraphicsPathItem):
             path.lineTo(tip)
 
         self._position_label(path.pointAtPercent(0.5), normal, gap)
-        self._head = self._arrowhead(tip, incoming, gap)
+        if self._change < 0:
+            self._head = self._arrowhead(start, -outgoing, gap)
+        else:
+            self._head = self._arrowhead(tip, incoming, gap)
         self.setPath(path)
         self.show()
 
