@@ -61,6 +61,10 @@ class GraphScene(QGraphicsScene):
         self.addItem(item)
         self._edges[edge.id] = item
 
+    def select_edge(self, edge_id: int) -> None:
+        self.clearSelection()
+        self._edges[edge_id].setSelected(True)
+
     def remove_edge(self, edge_id: int) -> None:
         edge = self._edges.pop(edge_id)
         self.removeItem(edge)

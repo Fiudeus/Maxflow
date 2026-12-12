@@ -3,6 +3,7 @@ from collections.abc import Callable
 from PySide6.QtCore import QObject, QPointF, Qt, Slot
 
 from ..document import GraphDocument
+from .items import EdgeItem, VertexItem
 from .window import MainWindow
 
 
@@ -15,6 +16,7 @@ class Controller(QObject):
         window.panel.clear_graph_requested.connect(self._clear_graph)
         window.panel.invalid_id.connect(self._update_terminals)
         window.canvas.vertex_requested.connect(self._add_vertex)
+        window.canvas.edge_requested.connect(self._add_edge)
         window.canvas.vertex_removal_requested.connect(self._remove_vertex)
         window.canvas.graph_scene.selectionChanged.connect(
             self._update_properties, Qt.ConnectionType.QueuedConnection
@@ -45,6 +47,23 @@ class Controller(QObject):
         self._document.remove_vertex(vertex_id)
         self._window.canvas.graph_scene.remove_vertex(vertex_id)
         self._update_terminals()
+        self._update_graph_info()
+
+    def _add_edge(self, source: int, target: int) -> None:
+        try:
+            edge = self._document.add_edge(source, target, 1)
+        except ValueError:
+            if source == target:
+                error = "Нельзя соединить вершину с самой собой."
+            else:
+                error = f"Ребро {source} → {target} уже существует."
+            self._window.panel.show_error(error)
+            return
+
+        scene = self._window.canvas.graph_scene
+        scene.add_edge(edge)
+        scene.select_edge(edge.id)
+        self._window.panel.show_error("")
         self._update_graph_info()
 
     def _update_graph_info(self) -> None:
@@ -83,4 +102,6 @@ class Controller(QObject):
     @Slot()
     def _update_properties(self) -> None:
         selected = self._window.canvas.graph_scene.selectedItems()
-        self._window.panel.show_selection([vertex.vertex_id for vertex in selected])
+        vertices = [item.vertex_id for item in selected if isinstance(item, VertexItem)]
+        edges = [item.edge_id for item in selected if isinstance(item, EdgeItem)]
+        self._window.panel.show_selection(vertices, edges)

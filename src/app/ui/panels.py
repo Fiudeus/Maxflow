@@ -56,7 +56,7 @@ class SidePanel(QWidget):
         self._selection = QLabel()
         layout.addWidget(self._selection, 9, 0, 1, 2)
         self.show_counts(0, 0)
-        self.show_selection([])
+        self.show_selection([], [])
         layout.setRowStretch(10, 1)
 
     def _id_field(self, requested: SignalInstance) -> QLineEdit:
@@ -97,13 +97,20 @@ class SidePanel(QWidget):
     ) -> None:
         self._source.setText(str(source) if source is not None else "")
         self._sink.setText(str(sink) if sink is not None else "")
+        self.show_error(error)
+
+    def show_error(self, error: str) -> None:
         self._error.setText(error)
         self._error.setVisible(bool(error))
 
-    def show_selection(self, vertex_ids: list[int]) -> None:
-        if not vertex_ids:
-            self._selection.setText("Выберите вершину")
-        elif len(vertex_ids) == 1:
-            self._selection.setText(f"Вершина {vertex_ids[0]}")
+    def show_selection(self, vertex_ids: list[int], edge_ids: list[int]) -> None:
+        count = len(vertex_ids) + len(edge_ids)
+        if count == 0:
+            text = "Выберите вершину или ребро"
+        elif count > 1:
+            text = f"Вершин: {len(vertex_ids)}, рёбер: {len(edge_ids)}"
+        elif vertex_ids:
+            text = f"Вершина {vertex_ids[0]}"
         else:
-            self._selection.setText(f"Выбрано вершин: {len(vertex_ids)}")
+            text = f"Ребро {edge_ids[0]}"
+        self._selection.setText(text)

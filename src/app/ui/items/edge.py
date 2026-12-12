@@ -1,12 +1,14 @@
 from math import hypot
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsItem,
     QGraphicsPathItem,
     QGraphicsSimpleTextItem,
+    QStyleOptionGraphicsItem,
+    QWidget,
 )
 
 from flow import Edge
@@ -17,12 +19,14 @@ from .vertex import VertexItem
 class EdgeItem(QGraphicsPathItem):
     HEAD_LENGTH = 10
     LABEL_GAP = 4
+    HIGHLIGHT = QColor("#2563eb")
 
     def __init__(self, edge: Edge, source: VertexItem, target: VertexItem) -> None:
         super().__init__()
         self.edge_id = edge.id
         self._source = source
         self._target = target
+        self.setFlag(self.GraphicsItemFlag.ItemIsSelectable)
         self.setZValue(-1)
         color = QColor("#64748b")
         self.setPen(QPen(color, 2))
@@ -34,6 +38,17 @@ class EdgeItem(QGraphicsPathItem):
         font = self._label.font()
         font.setPixelSize(14)
         self._label.setFont(font)
+
+    def paint(
+        self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None
+    ) -> None:
+        if not self.isSelected():
+            super().paint(painter, option, widget)
+            return
+
+        painter.setPen(QPen(self.HIGHLIGHT, 2))
+        painter.setBrush(self.HIGHLIGHT)
+        painter.drawPath(self.path())
 
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: object) -> object:
         if change == self.GraphicsItemChange.ItemSceneHasChanged:
