@@ -1,6 +1,7 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 
-from .network import Graph
+from .network import Edge, Graph
 from .state import FlowState
 
 
@@ -22,11 +23,13 @@ class ResidualNetwork:
         if self._graph.revision != self._revision:
             raise RuntimeError("Graph changed during calculation. Start a new calculation.")
 
-    def available_from(self, vertex: int) -> list[ResidualArc]:
-        """Return the currently usable residual arcs leaving this vertex."""
+    def available_from(self, vertex: int) -> Iterator[ResidualArc]:
+        """Consume this iterator within one search, before changing the flow."""
         self.check_revision()
-        arcs = []
-        for edge in self._graph.incident_edges(vertex):
+        return self._iter_arcs(vertex, self._graph.incident_edges(vertex))
+
+    def _iter_arcs(self, vertex: int, edges: tuple[Edge, ...]) -> Iterator[ResidualArc]:
+        for edge in edges:
             is_forward = edge.source == vertex
             if is_forward:
                 target = edge.target
@@ -36,5 +39,4 @@ class ResidualNetwork:
                 capacity = self.state.flow_on(edge.id)
 
             if capacity > 0:
-                arcs.append(ResidualArc(target, edge.id, is_forward, capacity))
-        return arcs
+                yield ResidualArc(target, edge.id, is_forward, capacity)

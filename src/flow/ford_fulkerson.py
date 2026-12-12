@@ -72,7 +72,7 @@ def _find_path(
     """Find a residual path between distinct terminals in depth-first order."""
     visited = {source}
     path: list[ResidualArc] = []
-    stack = [iter(network.available_from(source))]
+    stack = [network.available_from(source)]
 
     while stack:
         arc = next(stack[-1], None)
@@ -88,6 +88,6 @@ def _find_path(
         path.append(arc)
         if arc.target == sink:
             return path
-        stack.append(iter(network.available_from(arc.target)))
+        stack.append(network.available_from(arc.target))
 
     return None
