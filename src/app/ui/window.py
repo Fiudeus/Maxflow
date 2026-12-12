@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMainWindow, QSplitter
+from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter
 
 from .canvas import GraphCanvas
 from .panels import SidePanel
@@ -21,3 +21,19 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(1, 1)
         self.setCentralWidget(splitter)
         splitter.setSizes([256, self.width() - 256])
+
+    def confirm_clear_graph(self) -> bool:
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle(self.windowTitle())
+        dialog.setIcon(QMessageBox.Icon.Warning)
+        dialog.setText("Очистить граф?")
+        dialog.setInformativeText(
+            "Все вершины, рёбра и результаты расчёта будут удалены. "
+            "Отменить это действие нельзя."
+        )
+        clear = dialog.addButton("Очистить граф", QMessageBox.ButtonRole.DestructiveRole)
+        cancel = dialog.addButton("Отмена", QMessageBox.ButtonRole.RejectRole)
+        dialog.setDefaultButton(cancel)
+        dialog.setEscapeButton(cancel)
+        dialog.exec()
+        return dialog.clickedButton() is clear

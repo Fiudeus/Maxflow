@@ -25,7 +25,8 @@ class Controller(QObject):
         self.replace_document(document)
 
     def _clear_graph(self) -> None:
-        self.replace_document(GraphDocument())
+        if self._document.vertex_count > 0 and self._window.confirm_clear_graph():
+            self.replace_document(GraphDocument())
 
     def replace_document(self, document: GraphDocument) -> None:
         self._document = document
