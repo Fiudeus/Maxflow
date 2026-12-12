@@ -22,6 +22,13 @@ class GraphDocument:
     def add_vertex(self) -> int:
         return self._graph.add_vertex()
 
+    def remove_vertex(self, vertex_id: int) -> None:
+        self._graph.remove_vertex(vertex_id)
+        if vertex_id == self._source:
+            self._source = None
+        elif vertex_id == self._sink:
+            self._sink = None
+
     def set_source(self, vertex_id: int) -> None:
         self._validate_terminal(vertex_id, self._sink)
         self._source = vertex_id
