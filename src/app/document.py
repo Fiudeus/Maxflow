@@ -1,4 +1,4 @@
-from flow import Edge, Graph
+from flow import Edge, FlowResult, FlowStep, FordFulkerson, Graph
 
 
 class GraphDocument:
@@ -6,6 +6,7 @@ class GraphDocument:
         self._graph = Graph()
         self._source: int | None = None
         self._sink: int | None = None
+        self._solver: FordFulkerson | None = None
 
     @property
     def vertices(self) -> frozenset[int]:
@@ -24,7 +25,9 @@ class GraphDocument:
         return self._sink
 
     def add_vertex(self) -> int:
-        return self._graph.add_vertex()
+        vertex_id = self._graph.add_vertex()
+        self.reset()
+        return vertex_id
 
     def remove_vertex(self, vertex_id: int) -> None:
         self._graph.remove_vertex(vertex_id)
@@ -32,26 +35,59 @@ class GraphDocument:
             self._source = None
         elif vertex_id == self._sink:
             self._sink = None
+        self.reset()
 
     def add_edge(self, source: int, target: int, capacity: int) -> Edge:
-        return self._graph.add_edge(source, target, capacity)
+        edge = self._graph.add_edge(source, target, capacity)
+        self.reset()
+        return edge
 
     def set_capacity(self, edge_id: int, capacity: int) -> Edge:
-        return self._graph.set_capacity(edge_id, capacity)
+        revision = self._graph.revision
+        edge = self._graph.set_capacity(edge_id, capacity)
+        if self._graph.revision != revision:
+            self.reset()
+        return edge
 
     def remove_edge(self, edge_id: int) -> None:
         self._graph.remove_edge(edge_id)
+        self.reset()
 
     def set_source(self, vertex_id: int) -> None:
         self._validate_terminal(vertex_id, self._sink)
-        self._source = vertex_id
+        if vertex_id != self._source:
+            self._source = vertex_id
+            self.reset()
 
     def set_sink(self, vertex_id: int) -> None:
         self._validate_terminal(vertex_id, self._source)
-        self._sink = vertex_id
+        if vertex_id != self._sink:
+            self._sink = vertex_id
+            self.reset()
 
     def _validate_terminal(self, vertex_id: int, other: int | None) -> None:
         if not self._graph.has_vertex(vertex_id):
             raise ValueError("Vertex must exist in the graph")
         if vertex_id == other:
             raise ValueError("Source and sink must be distinct")
+
+    def step(self) -> FlowStep | None:
+        return self._get_solver().step()
+
+    def run(self) -> FlowResult:
+        return self._get_solver().run()
+
+    def result(self) -> FlowResult | None:
+        if self._solver is None:
+            return None
+        return self._solver.result()
+
+    def reset(self) -> None:
+        self._solver = None
+
+    def _get_solver(self) -> FordFulkerson:
+        if self._solver is None:
+            if self._source is None or self._sink is None:
+                raise ValueError("Select both source and sink before starting")
+            self._solver = FordFulkerson(self._graph, self._source, self._sink)
+        return self._solver
