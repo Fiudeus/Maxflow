@@ -1,6 +1,7 @@
 import pytest
 
 from app.document import GraphDocument
+from flow import Edge
 
 
 def test_new_document_has_its_own_empty_graph_and_no_terminals() -> None:
@@ -9,6 +10,7 @@ def test_new_document_has_its_own_empty_graph_and_no_terminals() -> None:
 
     second = GraphDocument()
     assert second.vertices == set()
+    assert second.edges == ()
     assert second.source is None
     assert second.sink is None
 
@@ -94,6 +96,46 @@ def test_failed_removal_preserves_vertices_and_terminals(
     with pytest.raises(error):
         document.remove_vertex(vertex_id)
 
+    assert document.vertices == {a, b}
+    assert document.source == a
+    assert document.sink == b
+
+
+def test_editing_one_direction_preserves_opposite_edge_and_terminals() -> None:
+    document = GraphDocument()
+    a, b = document.add_vertex(), document.add_vertex()
+    document.set_source(a)
+    document.set_sink(b)
+    forward = document.add_edge(a, b, 5)
+    backward = document.add_edge(b, a, 7)
+    assert document.edges == (Edge(forward.id, a, b, 5), Edge(backward.id, b, a, 7))
+
+    updated = document.set_capacity(forward.id, 0)
+    assert updated == Edge(forward.id, a, b, 0)
+    assert document.edges == (updated, backward)
+
+    document.remove_edge(forward.id)
+    assert document.edges == (backward,)
+    assert document.vertices == {a, b}
+    assert document.source == a
+    assert document.sink == b
+
+
+def test_invalid_edge_edits_preserve_document() -> None:
+    document = GraphDocument()
+    a, b = document.add_vertex(), document.add_vertex()
+    document.set_source(a)
+    document.set_sink(b)
+    edge = document.add_edge(a, b, 5)
+
+    with pytest.raises(ValueError):
+        document.add_edge(a, b, 10)
+    with pytest.raises(ValueError):
+        document.set_capacity(edge.id, -1)
+    with pytest.raises(KeyError):
+        document.remove_edge(99)
+
+    assert document.edges == (edge,)
     assert document.vertices == {a, b}
     assert document.source == a
     assert document.sink == b
