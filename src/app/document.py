@@ -9,6 +9,14 @@ class GraphDocument:
         self._solver: FordFulkerson | None = None
 
     @property
+    def vertex_count(self) -> int:
+        return self._graph.vertex_count
+
+    @property
+    def edge_count(self) -> int:
+        return self._graph.edge_count
+
+    @property
     def vertices(self) -> frozenset[int]:
         return self._graph.vertices
 

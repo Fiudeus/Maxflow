@@ -26,6 +26,14 @@ class Graph:
         return self._revision
 
     @property
+    def vertex_count(self) -> int:
+        return len(self._incident)
+
+    @property
+    def edge_count(self) -> int:
+        return len(self._edges)
+
+    @property
     def vertices(self) -> frozenset[int]:
         return frozenset(self._incident)
 

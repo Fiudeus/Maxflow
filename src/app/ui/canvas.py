@@ -8,6 +8,7 @@ from .scene import GraphScene
 
 class GraphCanvas(QGraphicsView):
     vertex_requested = Signal(QPointF)
+    vertex_removal_requested = Signal(int)
     source_requested = Signal(object)
     sink_requested = Signal(object)
 
@@ -68,12 +69,16 @@ class GraphCanvas(QGraphicsView):
         sink = menu.addAction("Снять роль стока" if is_sink else "Назначить стоком")
         source.setEnabled(not is_sink)
         sink.setEnabled(not is_source)
+        menu.addSeparator()
+        remove = menu.addAction("Удалить вершину")
 
         action = menu.exec(position)
         if action is source:
             self.source_requested.emit(None if is_source else vertex.vertex_id)
         elif action is sink:
             self.sink_requested.emit(None if is_sink else vertex.vertex_id)
+        elif action is remove:
+            self.vertex_removal_requested.emit(vertex.vertex_id)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         point = event.position().toPoint()

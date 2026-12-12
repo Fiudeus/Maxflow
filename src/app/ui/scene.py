@@ -34,11 +34,15 @@ class GraphScene(QGraphicsScene):
         self.addItem(vertex)
         self._vertices[vertex_id] = vertex
 
+    def remove_vertex(self, vertex_id: int) -> None:
+        vertex = self._vertices.pop(vertex_id)
+        self._terminal_ids.discard(vertex_id)
+        self.removeItem(vertex)
+
     def show_terminals(self, source: int | None, sink: int | None) -> None:
         current = {i for i in (source, sink) if i is not None}
         for vertex_id in self._terminal_ids - current:
-            if vertex_id in self._vertices:
-                self._vertices[vertex_id].set_role(None)
+            self._vertices[vertex_id].set_role(None)
         if source is not None and self._vertices[source].role != "S":
             self._vertices[source].set_role("S")
         if sink is not None and self._vertices[sink].role != "T":

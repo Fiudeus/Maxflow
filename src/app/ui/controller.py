@@ -12,6 +12,7 @@ class Controller(QObject):
         self._window = window
         self._document = document
         window.canvas.vertex_requested.connect(self._add_vertex)
+        window.canvas.vertex_removal_requested.connect(self._remove_vertex)
         window.canvas.graph_scene.selectionChanged.connect(
             self._update_properties, Qt.ConnectionType.QueuedConnection
         )
@@ -23,7 +24,17 @@ class Controller(QObject):
     def _add_vertex(self, position: QPointF) -> None:
         vertex_id = self._document.add_vertex()
         self._window.canvas.graph_scene.add_vertex(vertex_id, position)
-        self._window.panel.vertex_count.setNum(len(self._document.vertices))
+        self._update_counts()
+
+    def _remove_vertex(self, vertex_id: int) -> None:
+        self._document.remove_vertex(vertex_id)
+        self._window.canvas.graph_scene.remove_vertex(vertex_id)
+        self._update_terminals()
+        self._update_counts()
+
+    def _update_counts(self) -> None:
+        self._window.panel.vertex_count.setNum(self._document.vertex_count)
+        self._window.panel.edge_count.setNum(self._document.edge_count)
 
     def _set_source(self, vertex_id: int | None) -> None:
         self._set_terminal(self._document.set_source, vertex_id, self._document.sink)

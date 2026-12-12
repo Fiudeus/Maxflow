@@ -15,6 +15,21 @@ def test_new_document_has_its_own_empty_graph_and_no_terminals() -> None:
     assert second.sink is None
 
 
+def test_counts_follow_vertex_removal_with_incident_edges() -> None:
+    document = GraphDocument()
+    a, b, c = [document.add_vertex() for _ in range(3)]
+    document.add_edge(a, b, 5)
+    document.add_edge(b, c, 4)
+    document.add_edge(a, c, 3)
+    assert document.vertex_count == 3
+    assert document.edge_count == 3
+
+    document.remove_vertex(b)
+
+    assert document.vertex_count == 2
+    assert document.edge_count == 1
+
+
 def test_terminals_can_be_selected_and_changed_independently() -> None:
     document = GraphDocument()
     a, b, c = [document.add_vertex() for _ in range(3)]
