@@ -1,12 +1,15 @@
 from PySide6.QtCore import Qt, Signal, SignalInstance
 from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QPushButton, QWidget
 
+from flow import Edge
+
 
 class SidePanel(QWidget):
     clear_graph_requested = Signal()
     source_requested = Signal(object)
     sink_requested = Signal(object)
     invalid_id = Signal(str)
+    capacity_requested = Signal(object, object)
 
     def __init__(self) -> None:
         super().__init__()
@@ -55,9 +58,33 @@ class SidePanel(QWidget):
         layout.addWidget(self._properties, 8, 0, 1, 2)
         self._selection = QLabel()
         layout.addWidget(self._selection, 9, 0, 1, 2)
+
+        self._selected_edge: Edge | None = None
+        self._edge_fields = self._create_edge_fields()
+        layout.addWidget(self._edge_fields, 10, 0, 1, 2)
         self.show_counts(0, 0)
         self.show_selection([], [])
-        layout.setRowStretch(10, 1)
+        layout.setRowStretch(11, 1)
+
+    def _create_edge_fields(self) -> QWidget:
+        widget = QWidget()
+        fields = QGridLayout(widget)
+        fields.setContentsMargins(0, 0, 0, 0)
+        fields.setVerticalSpacing(8)
+        self._flow = QLabel()
+        fields.addWidget(QLabel("Поток"), 0, 0)
+        fields.addWidget(self._flow, 0, 1, Qt.AlignmentFlag.AlignRight)
+        self._capacity = QLineEdit()
+        capacity_label = QLabel("Пропускная способность")
+        capacity_label.setBuddy(self._capacity)
+        fields.addWidget(capacity_label, 1, 0, 1, 2)
+        fields.addWidget(self._capacity, 2, 0, 1, 2)
+        self._capacity_error = QLabel()
+        self._capacity_error.setWordWrap(True)
+        self._capacity_error.hide()
+        fields.addWidget(self._capacity_error, 3, 0, 1, 2)
+        self._capacity.editingFinished.connect(self._submit_capacity)
+        return widget
 
     def _id_field(self, requested: SignalInstance) -> QLineEdit:
         field = QLineEdit()
@@ -103,14 +130,55 @@ class SidePanel(QWidget):
         self._error.setText(error)
         self._error.setVisible(bool(error))
 
-    def show_selection(self, vertex_ids: list[int], edge_ids: list[int]) -> None:
-        count = len(vertex_ids) + len(edge_ids)
+    def show_selection(self, vertex_ids: list[int], edges: list[Edge], flow: int = 0) -> None:
+        if not vertex_ids and len(edges) == 1:
+            self.show_edge(edges[0], flow)
+            return
+
+        self._selected_edge = None
+        self._edge_fields.hide()
+        count = len(vertex_ids) + len(edges)
         if count == 0:
             text = "Выберите вершину или ребро"
         elif count > 1:
-            text = f"Вершин: {len(vertex_ids)}, рёбер: {len(edge_ids)}"
-        elif vertex_ids:
-            text = f"Вершина {vertex_ids[0]}"
+            text = f"Вершин: {len(vertex_ids)}, рёбер: {len(edges)}"
         else:
-            text = f"Ребро {edge_ids[0]}"
+            text = f"Вершина {vertex_ids[0]}"
         self._selection.setText(text)
+
+    def show_edge(self, edge: Edge, flow: int) -> None:
+        self._selection.setText(f"Ребро {edge.id}   ·   {edge.source} → {edge.target}")
+        self._flow.setText(str(flow))
+        if self._selected_edge is not edge:
+            self._selected_edge = edge
+            self._capacity.setText(str(edge.capacity))
+            self._capacity_error.hide()
+        self._edge_fields.show()
+
+    def focus_capacity(self) -> None:
+        self._capacity.setFocus()
+        self._capacity.selectAll()
+
+    def _submit_capacity(self) -> None:
+        edge = self._selected_edge
+        if edge is None or not self._capacity.isModified():
+            return
+
+        text = self._capacity.text()
+        if not text.isascii() or not text.isdecimal():
+            self._reject_capacity(edge, "Введите целое число от 0 и выше.")
+            return
+        try:
+            capacity = int(text)
+        except ValueError:
+            self._reject_capacity(edge, "Слишком длинное число.")
+            return
+
+        self._capacity.setText(str(capacity))
+        self._capacity_error.hide()
+        self.capacity_requested.emit(edge.id, capacity)
+
+    def _reject_capacity(self, edge: Edge, error: str) -> None:
+        self._capacity.setText(str(edge.capacity))
+        self._capacity_error.setText(error)
+        self._capacity_error.show()

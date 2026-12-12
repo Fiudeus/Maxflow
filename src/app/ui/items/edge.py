@@ -1,6 +1,6 @@
 from math import hypot
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QApplication,
@@ -25,8 +25,7 @@ class EdgeItem(QGraphicsPathItem):
 
     def __init__(self, edge: Edge, source: VertexItem, target: VertexItem) -> None:
         super().__init__()
-        self.edge_id = edge.id
-        self.endpoints = (edge.source, edge.target)
+        self.edge = edge
         self._source = source
         self._target = target
         self._curved = False
@@ -42,10 +41,31 @@ class EdgeItem(QGraphicsPathItem):
         font.setPixelSize(14)
         self._label.setFont(font)
 
+    @property
+    def edge_id(self) -> int:
+        return self.edge.id
+
+    @property
+    def endpoints(self) -> tuple[int, int]:
+        return self.edge.source, self.edge.target
+
+    def show_edge(self, edge: Edge, flow: int) -> None:
+        self.edge = edge
+        text = f"{flow}/{edge.capacity}"
+        if self._label.text() != text:
+            self.prepareGeometryChange()
+            self._label.setText(text)
+            if self.scene() is not None:
+                self.update_geometry()
+
     def set_curved(self, curved: bool) -> None:
         self._curved = curved
         if self.scene() is not None:
             self.update_geometry()
+
+    def boundingRect(self) -> QRectF:
+        label = self._label.mapRectToParent(self._label.boundingRect())
+        return super().boundingRect().united(label)
 
     def shape(self) -> QPainterPath:
         stroker = QPainterPathStroker()

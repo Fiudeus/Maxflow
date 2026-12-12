@@ -15,6 +15,7 @@ class Controller(QObject):
         self._window = window
         window.panel.clear_graph_requested.connect(self._clear_graph)
         window.panel.invalid_id.connect(self._update_terminals)
+        window.panel.capacity_requested.connect(self._set_capacity)
         window.canvas.vertex_requested.connect(self._add_vertex)
         window.canvas.edge_requested.connect(self._add_edge)
         window.canvas.vertex_removal_requested.connect(self._remove_vertex)
@@ -65,6 +66,18 @@ class Controller(QObject):
         scene.select_edge(edge.id)
         self._window.panel.show_error("")
         self._update_graph_info()
+        self._window.panel.show_edge(edge, 0)
+        self._window.panel.focus_capacity()
+
+    def _set_capacity(self, edge_id: int, capacity: int) -> None:
+        edge = self._document.set_capacity(edge_id, capacity)
+        flow = self._edge_flow(edge_id)
+        self._window.canvas.graph_scene.update_edge(edge, flow)
+        self._window.panel.show_edge(edge, flow)
+
+    def _edge_flow(self, edge_id: int) -> int:
+        result = self._document.result()
+        return result.edge_flows[edge_id] if result is not None else 0
 
     def _update_graph_info(self) -> None:
         vertices = self._document.vertex_count
@@ -103,5 +116,6 @@ class Controller(QObject):
     def _update_properties(self) -> None:
         selected = self._window.canvas.graph_scene.selectedItems()
         vertices = [item.vertex_id for item in selected if isinstance(item, VertexItem)]
-        edges = [item.edge_id for item in selected if isinstance(item, EdgeItem)]
-        self._window.panel.show_selection(vertices, edges)
+        edges = [item.edge for item in selected if isinstance(item, EdgeItem)]
+        flow = self._edge_flow(edges[0].id) if len(edges) == 1 and not vertices else 0
+        self._window.panel.show_selection(vertices, edges, flow)
