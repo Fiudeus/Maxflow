@@ -107,6 +107,18 @@ def test_second_step_cancels_the_bridge_and_increases_total_flow() -> None:
     assert resumed.run() == final
 
 
+def test_editing_edge_flows_does_not_affect_the_next_result() -> None:
+    graph = Graph()
+    s, t = graph.add_vertex(), graph.add_vertex()
+    edge = graph.add_edge(s, t, 5)
+    solver = FordFulkerson(graph, s, t)
+
+    snapshot = solver.run()
+    snapshot.edge_flows[edge.id] = 100
+
+    assert solver.result().edge_flows == {edge.id: 5}
+
+
 def test_unreachable_sink_finishes_without_an_augmentation() -> None:
     graph = Graph()
     s, a, t = [graph.add_vertex() for _ in range(3)]
