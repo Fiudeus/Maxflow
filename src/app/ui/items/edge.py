@@ -1,7 +1,7 @@
 from math import hypot
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPainterPathStroker, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsItem,
@@ -19,6 +19,7 @@ from .vertex import VertexItem
 class EdgeItem(QGraphicsPathItem):
     HEAD_LENGTH = 10
     LABEL_GAP = 4
+    HIT_WIDTH = 8
     HIGHLIGHT = QColor("#2563eb")
 
     def __init__(self, edge: Edge, source: VertexItem, target: VertexItem) -> None:
@@ -38,6 +39,11 @@ class EdgeItem(QGraphicsPathItem):
         font = self._label.font()
         font.setPixelSize(14)
         self._label.setFont(font)
+
+    def shape(self) -> QPainterPath:
+        stroker = QPainterPathStroker()
+        stroker.setWidth(self.HIT_WIDTH)
+        return stroker.createStroke(self.path())
 
     def paint(
         self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None
