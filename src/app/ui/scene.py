@@ -1,7 +1,7 @@
 from math import cos, pi, sin
 
-from PySide6.QtCore import QObject, QPointF, QRectF
-from PySide6.QtWidgets import QGraphicsScene
+from PySide6.QtCore import QObject, QPointF, QRectF, Qt
+from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
 
 from .items import VertexItem
 
@@ -15,6 +15,14 @@ class GraphScene(QGraphicsScene):
 
     def has_vertices(self) -> bool:
         return bool(self._vertices)
+
+    def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        super().mouseReleaseEvent(event)
+        if event.button() == Qt.MouseButton.LeftButton:
+            bounds = self.sceneRect()
+            for item in self.selectedItems():
+                bounds = bounds.united(item.sceneBoundingRect())
+            self.setSceneRect(bounds)
 
     def add_vertex(self, vertex_id: int, position: QPointF) -> None:
         if vertex_id in self._vertices:
