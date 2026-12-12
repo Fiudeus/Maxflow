@@ -53,13 +53,22 @@ def test_invalid_addition_preserves_flow(
 
 
 @pytest.mark.parametrize("edge_id,error", [(3, KeyError), (True, TypeError), (1.0, TypeError)])
-def test_add_flow_requires_a_known_integer_edge_id(
+def test_flow_operations_require_a_known_integer_edge_id(
     state: FlowState, edge_id: object, error: type[Exception]
 ) -> None:
+    state.add_flow(1, 3)
+
+    with pytest.raises(error):
+        state.flow_on(edge_id)
+    with pytest.raises(error):
+        state.remaining_capacity(edge_id)
     with pytest.raises(error):
         state.add_flow(edge_id, 1)
+    with pytest.raises(error):
+        state.cancel_flow(edge_id, 1)
 
-    assert state.flow_on(1) == 0
+    assert state.flow_on(1) == 3
+    assert state.remaining_capacity(1) == 2
 
 
 def test_cancel_flow_frees_capacity_on_the_selected_edge(state: FlowState) -> None:
