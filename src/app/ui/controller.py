@@ -127,6 +127,7 @@ class Controller(QObject):
     def _set_terminal(
         self, assign: Callable[[int | None], None], vertex_id: int | None, other: int | None
     ) -> None:
+        previous = (self._document.source, self._document.sink)
         try:
             assign(vertex_id)
         except ValueError:
@@ -139,7 +140,8 @@ class Controller(QObject):
             self._update_terminals(error)
         else:
             self._update_terminals()
-            self._show_calculation(self._document.result())
+            if previous != (self._document.source, self._document.sink):
+                self._show_calculation(self._document.result())
 
     def _update_terminals(self, error: str = "") -> None:
         source = self._document.source

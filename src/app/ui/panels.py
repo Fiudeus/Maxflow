@@ -230,7 +230,8 @@ class SidePanel(QWidget):
 
         self._capacity.setText(str(capacity))
         self._capacity_error.hide()
-        self.capacity_requested.emit(edge.id, capacity)
+        if capacity != edge.capacity:
+            self.capacity_requested.emit(edge.id, capacity)
 
     def _reject_capacity(self, edge: Edge, error: str) -> None:
         self._capacity.setText(str(edge.capacity))

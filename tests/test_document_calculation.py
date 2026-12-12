@@ -106,6 +106,7 @@ def test_new_capacity_restarts_from_zero(document: GraphDocument) -> None:
     assert document.run().total_flow == 4
 
 
+@pytest.mark.parametrize("finished", [False, True])
 @pytest.mark.parametrize(
     "edit,expected_flow",
     [
@@ -117,11 +118,15 @@ def test_new_capacity_restarts_from_zero(document: GraphDocument) -> None:
         ("sink", 3),
     ],
 )
-def test_edit_discards_finished_result(
-    document: GraphDocument, edit: str, expected_flow: int
+def test_edit_discards_calculation(
+    document: GraphDocument, edit: str, expected_flow: int, finished: bool
 ) -> None:
     direct, via, _ = document.edges
-    document.run()
+    if finished:
+        document.run()
+    else:
+        document.step()
+
     if edit == "add_vertex":
         document.add_vertex()
     elif edit == "remove_vertex":
