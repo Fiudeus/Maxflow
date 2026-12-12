@@ -7,10 +7,13 @@ from .window import MainWindow
 
 
 class Controller(QObject):
+    MAX_ID_DIGITS_IN_ERROR = 20
+
     def __init__(self, window: MainWindow, document: GraphDocument) -> None:
         super().__init__(window)
         self._window = window
         window.panel.clear_graph_requested.connect(self._clear_graph)
+        window.panel.invalid_id.connect(self._update_terminals)
         window.canvas.vertex_requested.connect(self._add_vertex)
         window.canvas.vertex_removal_requested.connect(self._remove_vertex)
         window.canvas.graph_scene.selectionChanged.connect(
@@ -60,8 +63,10 @@ class Controller(QObject):
         except ValueError:
             if vertex_id == other:
                 error = "Исток и сток должны быть разными вершинами."
-            else:
+            elif len(str(vertex_id)) <= self.MAX_ID_DIGITS_IN_ERROR:
                 error = f"Вершины с ID {vertex_id} нет в графе."
+            else:
+                error = "Вершины с таким ID нет в графе."
             self._update_terminals(error)
         else:
             self._update_terminals()

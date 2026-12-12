@@ -1,7 +1,4 @@
-import sys
-
-from PySide6.QtCore import QRegularExpression, Qt, Signal
-from PySide6.QtGui import QRegularExpressionValidator
+from PySide6.QtCore import Qt, Signal, SignalInstance
 from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QPushButton, QWidget
 
 
@@ -9,6 +6,7 @@ class SidePanel(QWidget):
     clear_graph_requested = Signal()
     source_requested = Signal(object)
     sink_requested = Signal(object)
+    invalid_id = Signal(str)
 
     def __init__(self) -> None:
         super().__init__()
@@ -36,18 +34,12 @@ class SidePanel(QWidget):
         layout.addWidget(QLabel("Рёбра"), 3, 0)
         layout.addWidget(self.edge_count, 3, 1, Qt.AlignmentFlag.AlignRight)
 
-        self._source = self._id_field()
-        self._sink = self._id_field()
+        self._source = self._id_field(self.source_requested)
+        self._sink = self._id_field(self.sink_requested)
         layout.addWidget(QLabel("Исток (S)"), 4, 0)
         layout.addWidget(self._source, 4, 1)
         layout.addWidget(QLabel("Сток (T)"), 5, 0)
         layout.addWidget(self._sink, 5, 1)
-        self._source.editingFinished.connect(
-            lambda: self.source_requested.emit(self._read_id(self._source))
-        )
-        self._sink.editingFinished.connect(
-            lambda: self.sink_requested.emit(self._read_id(self._sink))
-        )
         self._error = QLabel()
         self._error.setWordWrap(True)
         self._error.hide()
@@ -62,20 +54,30 @@ class SidePanel(QWidget):
         self.show_selection([])
         layout.setRowStretch(10, 1)
 
-    @staticmethod
-    def _id_field() -> QLineEdit:
+    def _id_field(self, requested: SignalInstance) -> QLineEdit:
         field = QLineEdit()
         field.setPlaceholderText("ID вершины")
         field.setClearButtonEnabled(True)
-        limit = sys.get_int_max_str_digits() or field.maxLength()
-        digits = QRegularExpression(f"[0-9]{{0,{limit}}}")
-        field.setValidator(QRegularExpressionValidator(digits, field))
+        field.editingFinished.connect(lambda: self._submit_id(field, requested))
         return field
 
-    @staticmethod
-    def _read_id(field: QLineEdit) -> int | None:
+    def _submit_id(self, field: QLineEdit, requested: SignalInstance) -> None:
+        if not field.isModified():
+            return
+
         text = field.text()
-        return int(text) if text else None
+        if not text:
+            requested.emit(None)
+            return
+        if not text.isascii() or not text.isdecimal():
+            self.invalid_id.emit("Для ID используйте цифры 0–9.")
+            return
+        try:
+            vertex_id = int(text)
+        except ValueError:
+            self.invalid_id.emit("Слишком длинный ID вершины.")
+        else:
+            requested.emit(vertex_id)
 
     def show_terminals(
         self, source: int | None, sink: int | None, error: str = ""
