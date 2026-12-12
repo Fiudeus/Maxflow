@@ -1,6 +1,7 @@
 import pytest
 
-from flow import FlowState, Graph
+from flow import Graph
+from flow.state import FlowState
 
 
 def test_initial_flow_and_remaining_capacity_for_each_edge() -> None:

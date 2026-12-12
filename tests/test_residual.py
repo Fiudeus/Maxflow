@@ -1,7 +1,7 @@
 import pytest
 
-from flow import Graph
-from flow.residual import ResidualArc, ResidualNetwork
+from flow import Graph, ResidualArc
+from flow.residual import ResidualNetwork
 
 
 def test_available_arcs_follow_changes_to_the_flow() -> None:

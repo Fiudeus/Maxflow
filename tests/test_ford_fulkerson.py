@@ -1,8 +1,8 @@
 import pytest
 
-from flow import FlowResult, FordFulkerson, Graph
+from flow import FlowResult, FordFulkerson, Graph, ResidualArc
 from flow.ford_fulkerson import _find_path
-from flow.residual import ResidualArc, ResidualNetwork
+from flow.residual import ResidualNetwork
 
 
 def test_search_skips_a_dead_end_and_returns_arcs_in_path_order() -> None:
