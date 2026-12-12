@@ -1,3 +1,5 @@
+from typing import Literal
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
@@ -19,18 +21,33 @@ class VertexItem(QGraphicsEllipseItem):
         self.setFlag(self.GraphicsItemFlag.ItemIsSelectable)
         self.setFlag(self.GraphicsItemFlag.ItemIsMovable)
 
-        palette = QApplication.palette()
-        self.setBrush(palette.base())
-        self.setPen(QPen(QColor("#8190a1"), 2))
-
-        label = QGraphicsSimpleTextItem(str(vertex_id), self)
-        label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
-        font = label.font()
+        self._label = QGraphicsSimpleTextItem(self)
+        self._label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        font = self._label.font()
         font.setPixelSize(15)
         font.setWeight(QFont.Weight.Medium)
-        label.setFont(font)
-        label.setBrush(palette.text())
-        label.setPos(-label.boundingRect().center())
+        self._label.setFont(font)
+        self.set_role(None)
+
+    def set_role(self, role: Literal["S", "T"] | None) -> None:
+        self.role = role
+        if role is None:
+            palette = QApplication.palette()
+            self.setBrush(palette.base())
+            self.setPen(QPen(QColor("#8190a1"), 2))
+            self._label.setBrush(palette.text())
+            self._label.setText(str(self.vertex_id))
+        else:
+            color = QColor("#1668ac" if role == "S" else "#ad4812")
+            self.setBrush(QColor("#e4f2ff" if role == "S" else "#fff0df"))
+            self.setPen(QPen(color, 2))
+            self._label.setBrush(color)
+            self._label.setText(f"{role} {self.vertex_id}")
+
+        bounds = self._label.boundingRect()
+        scale = min(1.0, (2 * self.RADIUS - 8) / bounds.width())
+        self._label.setScale(scale)
+        self._label.setPos(-bounds.center() * scale)
 
     def paint(
         self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None

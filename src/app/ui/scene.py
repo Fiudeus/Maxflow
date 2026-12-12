@@ -12,6 +12,7 @@ class GraphScene(QGraphicsScene):
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._vertices: dict[int, VertexItem] = {}
+        self._terminal_ids: set[int] = set()
 
     def has_vertices(self) -> bool:
         return bool(self._vertices)
@@ -32,6 +33,17 @@ class GraphScene(QGraphicsScene):
         vertex.setPos(position)
         self.addItem(vertex)
         self._vertices[vertex_id] = vertex
+
+    def show_terminals(self, source: int | None, sink: int | None) -> None:
+        current = {i for i in (source, sink) if i is not None}
+        for vertex_id in self._terminal_ids - current:
+            if vertex_id in self._vertices:
+                self._vertices[vertex_id].set_role(None)
+        if source is not None and self._vertices[source].role != "S":
+            self._vertices[source].set_role("S")
+        if sink is not None and self._vertices[sink].role != "T":
+            self._vertices[sink].set_role("T")
+        self._terminal_ids = current
 
     def arrange_in_circle(self, area: QRectF) -> None:
         count = len(self._vertices)

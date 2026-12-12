@@ -1,12 +1,15 @@
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QContextMenuEvent, QMouseEvent, QPainter, QPixmap, QResizeEvent
 from PySide6.QtWidgets import QFrame, QGraphicsView, QMenu
 
+from .items import VertexItem
 from .scene import GraphScene
 
 
 class GraphCanvas(QGraphicsView):
     vertex_requested = Signal(QPointF)
+    source_requested = Signal(object)
+    sink_requested = Signal(object)
 
     def __init__(self) -> None:
         super().__init__()
@@ -32,8 +35,14 @@ class GraphCanvas(QGraphicsView):
         self.graph_scene.setSceneRect(visible.united(bounds))
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:
-        if self.itemAt(event.pos()) is not None:
-            super().contextMenuEvent(event)
+        item = self.itemAt(event.pos())
+        if item is not None:
+            vertex = item.topLevelItem()
+            if isinstance(vertex, VertexItem):
+                self._show_vertex_menu(vertex, event.globalPos())
+                event.accept()
+            else:
+                super().contextMenuEvent(event)
             return
 
         position = self.mapToScene(event.pos())
@@ -50,6 +59,21 @@ class GraphCanvas(QGraphicsView):
             visible = self.mapToScene(self.viewport().rect()).boundingRect()
             self.graph_scene.arrange_in_circle(visible)
         event.accept()
+
+    def _show_vertex_menu(self, vertex: VertexItem, position: QPoint) -> None:
+        menu = QMenu()
+        is_source = vertex.role == "S"
+        is_sink = vertex.role == "T"
+        source = menu.addAction("Снять роль истока" if is_source else "Назначить истоком")
+        sink = menu.addAction("Снять роль стока" if is_sink else "Назначить стоком")
+        source.setEnabled(not is_sink)
+        sink.setEnabled(not is_source)
+
+        action = menu.exec(position)
+        if action is source:
+            self.source_requested.emit(None if is_source else vertex.vertex_id)
+        elif action is sink:
+            self.sink_requested.emit(None if is_sink else vertex.vertex_id)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         point = event.position().toPoint()
