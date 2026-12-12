@@ -1,3 +1,4 @@
+from .edge import EdgeItem
 from .vertex import VertexItem
 
-__all__ = ["VertexItem"]
+__all__ = ["EdgeItem", "VertexItem"]
