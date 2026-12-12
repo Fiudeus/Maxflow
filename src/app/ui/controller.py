@@ -10,7 +10,7 @@ class Controller(QObject):
     def __init__(self, window: MainWindow, document: GraphDocument) -> None:
         super().__init__(window)
         self._window = window
-        self._document = document
+        window.panel.clear_graph_requested.connect(self._clear_graph)
         window.canvas.vertex_requested.connect(self._add_vertex)
         window.canvas.vertex_removal_requested.connect(self._remove_vertex)
         window.canvas.graph_scene.selectionChanged.connect(
@@ -19,7 +19,17 @@ class Controller(QObject):
         for view in (window.canvas, window.panel):
             view.source_requested.connect(self._set_source)
             view.sink_requested.connect(self._set_sink)
+        self.replace_document(document)
+
+    def _clear_graph(self) -> None:
+        self.replace_document(GraphDocument())
+
+    def replace_document(self, document: GraphDocument) -> None:
+        self._document = document
+        self._window.canvas.reset_graph(document.vertices)
+        self._update_counts()
         self._update_terminals()
+        self._update_properties()
 
     def _add_vertex(self, position: QPointF) -> None:
         vertex_id = self._document.add_vertex()

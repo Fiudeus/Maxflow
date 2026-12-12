@@ -17,6 +17,11 @@ class GraphScene(QGraphicsScene):
     def has_vertices(self) -> bool:
         return bool(self._vertices)
 
+    def clear(self) -> None:
+        self._vertices.clear()
+        self._terminal_ids.clear()
+        super().clear()
+
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mouseReleaseEvent(event)
         if event.button() == Qt.MouseButton.LeftButton:

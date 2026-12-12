@@ -10,8 +10,7 @@ from .ui.window import MainWindow
 def main() -> int:
     app = QApplication(sys.argv)
     window = MainWindow()
-    document = GraphDocument()
-    controller = Controller(window, document)
+    controller = Controller(window, GraphDocument())
     window.show()
     return app.exec()
 

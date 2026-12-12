@@ -29,6 +29,15 @@ class GraphCanvas(QGraphicsView):
             painter.fillRect(8, 8, 2, 2, dot)
         self.setBackgroundBrush(QBrush(tile))
 
+    def reset_graph(self, vertex_ids: frozenset[int]) -> None:
+        self.graph_scene.clear()
+        self.resetTransform()
+        area = QRectF(self.viewport().rect())
+        self.graph_scene.setSceneRect(area)
+        for vertex_id in vertex_ids:
+            self.graph_scene.add_vertex(vertex_id, area.center())
+        self.graph_scene.arrange_in_circle(area)
+
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         visible = QRectF(self.viewport().rect())

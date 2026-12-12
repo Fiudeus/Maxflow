@@ -2,10 +2,11 @@ import sys
 
 from PySide6.QtCore import QRegularExpression, Qt, Signal
 from PySide6.QtGui import QRegularExpressionValidator
-from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QWidget
+from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QPushButton, QWidget
 
 
 class SidePanel(QWidget):
+    clear_graph_requested = Signal()
     source_requested = Signal(object)
     sink_requested = Signal(object)
 
@@ -16,24 +17,31 @@ class SidePanel(QWidget):
         layout.setContentsMargins(20, 24, 20, 24)
         layout.setVerticalSpacing(12)
 
+        clear_button = QPushButton("Очистить граф")
+        clear_button.setToolTip(
+            "Удалить все вершины и рёбра без сохранения. Нумерация начнётся с 1."
+        )
+        clear_button.clicked.connect(self.clear_graph_requested)
+        layout.addWidget(clear_button, 0, 0, 1, 2)
+
         heading_style = "font-weight: 600; font-size: 15px; padding-bottom: 6px;"
         info = QLabel("Информация о графе")
         info.setStyleSheet(heading_style)
-        layout.addWidget(info, 0, 0, 1, 2)
+        layout.addWidget(info, 1, 0, 1, 2)
 
         self.vertex_count = QLabel("0")
         self.edge_count = QLabel("0")
-        layout.addWidget(QLabel("Вершины"), 1, 0)
-        layout.addWidget(self.vertex_count, 1, 1, Qt.AlignmentFlag.AlignRight)
-        layout.addWidget(QLabel("Рёбра"), 2, 0)
-        layout.addWidget(self.edge_count, 2, 1, Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(QLabel("Вершины"), 2, 0)
+        layout.addWidget(self.vertex_count, 2, 1, Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(QLabel("Рёбра"), 3, 0)
+        layout.addWidget(self.edge_count, 3, 1, Qt.AlignmentFlag.AlignRight)
 
         self._source = self._id_field()
         self._sink = self._id_field()
-        layout.addWidget(QLabel("Исток (S)"), 3, 0)
-        layout.addWidget(self._source, 3, 1)
-        layout.addWidget(QLabel("Сток (T)"), 4, 0)
-        layout.addWidget(self._sink, 4, 1)
+        layout.addWidget(QLabel("Исток (S)"), 4, 0)
+        layout.addWidget(self._source, 4, 1)
+        layout.addWidget(QLabel("Сток (T)"), 5, 0)
+        layout.addWidget(self._sink, 5, 1)
         self._source.editingFinished.connect(
             lambda: self.source_requested.emit(self._read_id(self._source))
         )
@@ -43,16 +51,16 @@ class SidePanel(QWidget):
         self._error = QLabel()
         self._error.setWordWrap(True)
         self._error.hide()
-        layout.addWidget(self._error, 5, 0, 1, 2)
+        layout.addWidget(self._error, 6, 0, 1, 2)
 
-        layout.setRowMinimumHeight(6, 12)
+        layout.setRowMinimumHeight(7, 12)
         properties = QLabel("Свойства")
         properties.setStyleSheet(heading_style)
-        layout.addWidget(properties, 7, 0, 1, 2)
+        layout.addWidget(properties, 8, 0, 1, 2)
         self._selection = QLabel()
-        layout.addWidget(self._selection, 8, 0, 1, 2)
+        layout.addWidget(self._selection, 9, 0, 1, 2)
         self.show_selection([])
-        layout.setRowStretch(9, 1)
+        layout.setRowStretch(10, 1)
 
     @staticmethod
     def _id_field() -> QLineEdit:
