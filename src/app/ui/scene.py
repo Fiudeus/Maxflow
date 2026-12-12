@@ -68,6 +68,10 @@ class GraphScene(QGraphicsScene):
     def update_edge(self, edge: Edge, flow: int) -> None:
         self._edges[edge.id].show_edge(edge, flow)
 
+    def show_flows(self, flows: dict[int, int]) -> None:
+        for edge_id, item in self._edges.items():
+            item.show_edge(item.edge, flows.get(edge_id, 0))
+
     def remove_edge(self, edge_id: int) -> None:
         edge = self._edges.pop(edge_id)
         source, target = edge.endpoints

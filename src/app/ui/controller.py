@@ -2,6 +2,8 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QPointF, Qt, Slot
 
+from flow import FlowResult
+
 from ..document import GraphDocument
 from .items import EdgeItem, VertexItem
 from .window import MainWindow
@@ -13,7 +15,11 @@ class Controller(QObject):
     def __init__(self, window: MainWindow, document: GraphDocument) -> None:
         super().__init__(window)
         self._window = window
+        self._displayed_result: FlowResult | None = None
         window.panel.clear_graph_requested.connect(self._clear_graph)
+        window.panel.step_requested.connect(self._step)
+        window.panel.run_requested.connect(self._run)
+        window.panel.reset_requested.connect(self._reset)
         window.panel.invalid_id.connect(self._update_terminals)
         window.panel.capacity_requested.connect(self._set_capacity)
         window.canvas.vertex_requested.connect(self._add_vertex)
@@ -37,6 +43,25 @@ class Controller(QObject):
         self._window.canvas.reset_graph(document.vertices, document.edges)
         self._update_graph_info()
         self._update_terminals()
+
+    def _step(self) -> None:
+        self._document.step()
+        self._show_calculation(self._document.result())
+
+    def _run(self) -> None:
+        self._show_calculation(self._document.run())
+
+    def _reset(self) -> None:
+        self._document.reset()
+        self._show_calculation(None)
+
+    def _show_calculation(self, result: FlowResult | None) -> None:
+        ready = self._document.source is not None and self._document.sink is not None
+        self._window.panel.show_calculation(result, ready)
+        if result is not None or self._displayed_result is not None:
+            flows = result.edge_flows if result is not None else {}
+            self._window.canvas.graph_scene.show_flows(flows)
+        self._displayed_result = result
         self._update_properties()
 
     def _add_vertex(self, position: QPointF) -> None:
@@ -67,7 +92,6 @@ class Controller(QObject):
         scene.select_edge(edge.id)
         self._window.panel.show_error("")
         self._update_graph_info()
-        self._window.panel.show_edge(edge, 0)
         self._window.panel.focus_capacity()
 
     def _remove_edge(self, edge_id: int) -> None:
@@ -78,18 +102,16 @@ class Controller(QObject):
 
     def _set_capacity(self, edge_id: int, capacity: int) -> None:
         edge = self._document.set_capacity(edge_id, capacity)
-        flow = self._edge_flow(edge_id)
-        self._window.canvas.graph_scene.update_edge(edge, flow)
-        self._window.panel.show_edge(edge, flow)
-
-    def _edge_flow(self, edge_id: int) -> int:
         result = self._document.result()
-        return result.edge_flows[edge_id] if result is not None else 0
+        flow = result.edge_flows[edge_id] if result is not None else 0
+        self._window.canvas.graph_scene.update_edge(edge, flow)
+        self._show_calculation(result)
 
     def _update_graph_info(self) -> None:
         vertices = self._document.vertex_count
         self._window.panel.show_counts(vertices, self._document.edge_count)
         self._window.canvas.set_graph_empty(vertices == 0)
+        self._show_calculation(self._document.result())
 
     def _set_source(self, vertex_id: int | None) -> None:
         self._set_terminal(self._document.set_source, vertex_id, self._document.sink)
@@ -112,6 +134,7 @@ class Controller(QObject):
             self._update_terminals(error)
         else:
             self._update_terminals()
+            self._show_calculation(self._document.result())
 
     def _update_terminals(self, error: str = "") -> None:
         source = self._document.source
@@ -124,5 +147,7 @@ class Controller(QObject):
         selected = self._window.canvas.graph_scene.selectedItems()
         vertices = [item.vertex_id for item in selected if isinstance(item, VertexItem)]
         edges = [item.edge for item in selected if isinstance(item, EdgeItem)]
-        flow = self._edge_flow(edges[0].id) if len(edges) == 1 and not vertices else 0
+        flow = 0
+        if len(edges) == 1 and not vertices and self._displayed_result is not None:
+            flow = self._displayed_result.edge_flows[edges[0].id]
         self._window.panel.show_selection(vertices, edges, flow)

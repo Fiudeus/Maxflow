@@ -1,11 +1,14 @@
 from PySide6.QtCore import Qt, Signal, SignalInstance
-from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QWidget
 
-from flow import Edge
+from flow import Edge, FlowResult
 
 
 class SidePanel(QWidget):
     clear_graph_requested = Signal()
+    step_requested = Signal()
+    run_requested = Signal()
+    reset_requested = Signal()
     source_requested = Signal(object)
     sink_requested = Signal(object)
     invalid_id = Signal(str)
@@ -53,18 +56,55 @@ class SidePanel(QWidget):
         layout.addWidget(self._error, 6, 0, 1, 2)
 
         layout.setRowMinimumHeight(7, 12)
+        algorithm = QLabel("Алгоритм")
+        algorithm.setStyleSheet(heading_style)
+        layout.addWidget(algorithm, 8, 0, 1, 2)
+        layout.addWidget(self._create_calculation_controls(), 9, 0, 1, 2)
+
+        layout.setRowMinimumHeight(10, 12)
         self._properties = QLabel("Свойства")
         self._properties.setStyleSheet(heading_style)
-        layout.addWidget(self._properties, 8, 0, 1, 2)
+        layout.addWidget(self._properties, 11, 0, 1, 2)
         self._selection = QLabel()
-        layout.addWidget(self._selection, 9, 0, 1, 2)
+        layout.addWidget(self._selection, 12, 0, 1, 2)
 
         self._selected_edge: Edge | None = None
         self._edge_fields = self._create_edge_fields()
-        layout.addWidget(self._edge_fields, 10, 0, 1, 2)
+        layout.addWidget(self._edge_fields, 13, 0, 1, 2)
         self.show_counts(0, 0)
+        self.show_calculation(None, ready=False)
         self.show_selection([], [])
-        layout.setRowStretch(11, 1)
+        layout.setRowStretch(14, 1)
+
+    def _create_calculation_controls(self) -> QWidget:
+        widget = QWidget()
+        layout = QGridLayout(widget)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setVerticalSpacing(8)
+        layout.setColumnStretch(0, 1)
+        self._run_button = QPushButton("Рассчитать поток")
+        self._step_button = QPushButton("Следующий шаг")
+        self._reset_button = QPushButton("Сброс")
+        self._reset_button.setToolTip("Сбросить расчёт, сохранив граф, исток и сток.")
+        self._run_button.clicked.connect(self.run_requested)
+        self._step_button.clicked.connect(self.step_requested)
+        self._reset_button.clicked.connect(self.reset_requested)
+        layout.addWidget(self._run_button, 0, 0, 1, 2)
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        actions.addWidget(self._step_button, 2)
+        actions.addWidget(self._reset_button, 1)
+        layout.addLayout(actions, 1, 0, 1, 2)
+
+        self._flow_title = QLabel()
+        self._flow_title.setWordWrap(True)
+        self._total_flow = QLabel()
+        self._step_count = QLabel()
+        layout.addWidget(self._flow_title, 2, 0)
+        layout.addWidget(self._total_flow, 2, 1, Qt.AlignmentFlag.AlignRight)
+        layout.addWidget(QLabel("Шаг"), 3, 0)
+        layout.addWidget(self._step_count, 3, 1, Qt.AlignmentFlag.AlignRight)
+        return widget
 
     def _create_edge_fields(self) -> QWidget:
         widget = QWidget()
@@ -129,6 +169,20 @@ class SidePanel(QWidget):
     def show_error(self, error: str) -> None:
         self._error.setText(error)
         self._error.setVisible(bool(error))
+
+    def show_calculation(self, result: FlowResult | None, ready: bool) -> None:
+        finished = result is not None and result.finished
+        self._run_button.setEnabled(ready and not finished)
+        self._step_button.setEnabled(ready and not finished)
+        self._reset_button.setEnabled(result is not None)
+        if result is None:
+            self._flow_title.setText("Расчёт не запущен")
+            self._total_flow.clear()
+            self._step_count.setText("0")
+        else:
+            self._flow_title.setText("Максимальный поток" if finished else "Текущий поток")
+            self._total_flow.setText(str(result.total_flow))
+            self._step_count.setText(str(result.step_count))
 
     def show_selection(self, vertex_ids: list[int], edges: list[Edge], flow: int = 0) -> None:
         if not vertex_ids and len(edges) == 1:
