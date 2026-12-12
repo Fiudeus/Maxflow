@@ -118,6 +118,75 @@ def test_unreachable_sink_finishes_without_an_augmentation() -> None:
     assert solver.result() == solver.run()
 
 
+def test_edited_graph_cannot_mix_old_capacities_with_new_paths() -> None:
+    graph = Graph()
+    s, a, t = [graph.add_vertex() for _ in range(3)]
+    direct = graph.add_edge(s, t, 5)
+    via_a = graph.add_edge(s, a, 2)
+    graph.add_edge(a, t, 2)
+    solver = FordFulkerson(graph, s, t)
+    assert FordFulkerson(graph, s, t).run().total_flow == 7
+
+    graph.set_capacity(direct.id, 1)
+    graph.remove_edge(via_a.id)
+
+    with pytest.raises(RuntimeError, match="Graph changed"):
+        solver.run()
+    assert FordFulkerson(graph, s, t).run().total_flow == 1
+
+
+@pytest.mark.parametrize("after_step", [False, True])
+@pytest.mark.parametrize(
+    "edit", ["capacity", "add_edge", "remove_edge", "add_vertex", "remove_vertex"]
+)
+def test_graph_edit_invalidates_calculation(edit: str, after_step: bool) -> None:
+    graph = Graph()
+    s, a, t = [graph.add_vertex() for _ in range(3)]
+    direct = graph.add_edge(s, t, 5)
+    graph.add_edge(s, a, 2)
+    graph.add_edge(a, t, 2)
+    solver = FordFulkerson(graph, s, t)
+    if after_step:
+        solver.step()
+
+    if edit == "capacity":
+        graph.set_capacity(direct.id, 1)
+    elif edit == "add_edge":
+        graph.add_edge(t, s, 1)
+    elif edit == "remove_edge":
+        graph.remove_edge(direct.id)
+    elif edit == "add_vertex":
+        graph.add_vertex()
+    else:
+        graph.remove_vertex(a)
+
+    for operation in (solver.step, solver.run, solver.result):
+        with pytest.raises(RuntimeError, match="Graph changed"):
+            operation()
+    with pytest.raises(RuntimeError, match="Graph changed"):
+        _ = solver.finished
+
+
+def test_failed_and_redundant_edits_preserve_independent_calculations() -> None:
+    graph = Graph()
+    s, t = graph.add_vertex(), graph.add_vertex()
+    edge = graph.add_edge(s, t, 5)
+    first = FordFulkerson(graph, s, t)
+    second = FordFulkerson(graph, s, t)
+    first.step()
+    with pytest.raises(ValueError):
+        graph.set_capacity(edge.id, -1)
+    graph.set_capacity(edge.id, 5)
+
+    assert second.result().total_flow == 0
+    assert first.run().total_flow == second.run().total_flow == 5
+    graph.remove_vertex(t)
+    with pytest.raises(RuntimeError, match="Graph changed"):
+        first.result()
+    with pytest.raises(RuntimeError, match="Graph changed"):
+        second.run()
+
+
 @pytest.mark.parametrize(
     "source,sink,error",
     [

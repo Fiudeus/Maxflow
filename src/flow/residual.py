@@ -15,10 +15,16 @@ class ResidualArc:
 class ResidualNetwork:
     def __init__(self, graph: Graph) -> None:
         self._graph = graph
+        self._revision = graph.revision
         self.state = FlowState(graph)
+
+    def check_revision(self) -> None:
+        if self._graph.revision != self._revision:
+            raise RuntimeError("Graph changed during calculation. Start a new calculation.")
 
     def available_from(self, vertex: int) -> list[ResidualArc]:
         """Return the currently usable residual arcs leaving this vertex."""
+        self.check_revision()
         arcs = []
         for edge in self._graph.incident_edges(vertex):
             is_forward = edge.source == vertex

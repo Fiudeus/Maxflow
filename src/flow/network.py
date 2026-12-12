@@ -18,6 +18,12 @@ class Graph:
         self._endpoints: set[tuple[int, int]] = set()
         self._next_vertex_id = 1
         self._next_edge_id = 1
+        self._revision = 0
+
+    @property
+    def revision(self) -> int:
+        """Identify the current structure and capacities of this graph."""
+        return self._revision
 
     @property
     def vertices(self) -> frozenset[int]:
@@ -37,12 +43,14 @@ class Graph:
         vertex_id = self._next_vertex_id
         self._incident[vertex_id] = {}
         self._next_vertex_id += 1
+        self._revision += 1
         return vertex_id
 
     def remove_vertex(self, vertex_id: int) -> None:
         for edge in self.incident_edges(vertex_id):
-            self.remove_edge(edge.id)
+            self._remove_edge(edge)
         del self._incident[vertex_id]
+        self._revision += 1
 
     def add_edge(self, source: int, target: int, capacity: int) -> Edge:
         if type(source) is not int or type(target) is not int:
@@ -61,13 +69,17 @@ class Graph:
         self._store_edge(edge)
         self._endpoints.add(endpoints)
         self._next_edge_id += 1
+        self._revision += 1
         return edge
 
     def set_capacity(self, edge_id: int, capacity: int) -> Edge:
         edge = self._edge_by_id(edge_id)
         self._validate_capacity(capacity)
+        if capacity == edge.capacity:
+            return edge
         updated = replace(edge, capacity=capacity)
         self._store_edge(updated)
+        self._revision += 1
         return updated
 
     def _store_edge(self, edge: Edge) -> None:
@@ -76,11 +88,14 @@ class Graph:
         self._incident[edge.target][edge.id] = edge
 
     def remove_edge(self, edge_id: int) -> None:
-        edge = self._edge_by_id(edge_id)
-        del self._incident[edge.source][edge_id]
-        del self._incident[edge.target][edge_id]
+        self._remove_edge(self._edge_by_id(edge_id))
+        self._revision += 1
+
+    def _remove_edge(self, edge: Edge) -> None:
+        del self._incident[edge.source][edge.id]
+        del self._incident[edge.target][edge.id]
         self._endpoints.remove((edge.source, edge.target))
-        del self._edges[edge_id]
+        del self._edges[edge.id]
 
     def _edge_by_id(self, edge_id: int) -> Edge:
         if type(edge_id) is not int:

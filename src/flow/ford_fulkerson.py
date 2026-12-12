@@ -4,7 +4,7 @@ from .results import FlowResult, FlowStep
 
 
 class FordFulkerson:
-    """Run on a fixed graph. Create a new solver after editing the graph."""
+    """Editing the graph invalidates this solver. Further calls raise RuntimeError."""
 
     def __init__(self, graph: Graph, source: int, sink: int) -> None:
         if type(source) is not int or type(sink) is not int:
@@ -24,11 +24,12 @@ class FordFulkerson:
 
     @property
     def finished(self) -> bool:
+        self._network.check_revision()
         return self._finished
 
     def step(self) -> FlowStep | None:
         """Augment one path or mark the calculation finished if none exists."""
-        if self._finished:
+        if self.finished:
             return None
 
         path = _find_path(self._network, self._source, self._sink)
@@ -50,6 +51,7 @@ class FordFulkerson:
 
     def result(self) -> FlowResult:
         """Read the current result without advancing the calculation."""
+        self._network.check_revision()
         return FlowResult(
             total_flow=self._total_flow,
             edge_flows=self._network.state.copy_flows(),

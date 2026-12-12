@@ -1,3 +1,5 @@
+import pytest
+
 from flow import Graph
 from flow.residual import ResidualArc, ResidualNetwork
 
@@ -61,6 +63,8 @@ def test_new_calculation_uses_edited_edges_and_starts_with_zero_flow() -> None:
 
     graph.remove_vertex(b)
     graph.set_capacity(ac.id, 4)
+    with pytest.raises(RuntimeError, match="Graph changed"):
+        original.available_from(a)
     edited = ResidualNetwork(graph)
 
     assert edited.available_from(a) == [ResidualArc(c, ac.id, True, 4)]
