@@ -37,6 +37,7 @@ class Controller(QObject):
     def _add_vertex(self, position: QPointF) -> None:
         vertex_id = self._document.add_vertex()
         self._window.canvas.graph_scene.add_vertex(vertex_id, position)
+        self._update_terminals()
         self._update_counts()
 
     def _remove_vertex(self, vertex_id: int) -> None:
