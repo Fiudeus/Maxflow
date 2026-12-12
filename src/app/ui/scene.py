@@ -18,6 +18,8 @@ class GraphScene(QGraphicsScene):
         return bool(self._vertices)
 
     def clear(self) -> None:
+        for vertex in self._vertices.values():
+            self._remove_incident_edges(vertex)
         self._vertices.clear()
         self._terminal_ids.clear()
         super().clear()
@@ -41,8 +43,13 @@ class GraphScene(QGraphicsScene):
 
     def remove_vertex(self, vertex_id: int) -> None:
         vertex = self._vertices.pop(vertex_id)
+        self._remove_incident_edges(vertex)
         self._terminal_ids.discard(vertex_id)
         self.removeItem(vertex)
+
+    def _remove_incident_edges(self, vertex: VertexItem) -> None:
+        for edge in vertex.incident_edges():
+            self.removeItem(edge)
 
     def show_terminals(self, source: int | None, sink: int | None) -> None:
         current = {i for i in (source, sink) if i is not None}

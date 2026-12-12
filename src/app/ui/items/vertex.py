@@ -1,14 +1,18 @@
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QGraphicsEllipseItem,
+    QGraphicsItem,
     QGraphicsSimpleTextItem,
     QStyleOptionGraphicsItem,
     QWidget,
 )
+
+if TYPE_CHECKING:
+    from .edge import EdgeItem
 
 
 class VertexItem(QGraphicsEllipseItem):
@@ -18,8 +22,10 @@ class VertexItem(QGraphicsEllipseItem):
         radius = self.RADIUS
         super().__init__(-radius, -radius, 2 * radius, 2 * radius)
         self.vertex_id = vertex_id
+        self._edges: set[EdgeItem] = set()
         self.setFlag(self.GraphicsItemFlag.ItemIsSelectable)
         self.setFlag(self.GraphicsItemFlag.ItemIsMovable)
+        self.setFlag(self.GraphicsItemFlag.ItemSendsGeometryChanges)
 
         self._label = QGraphicsSimpleTextItem(self)
         self._label.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
@@ -28,6 +34,21 @@ class VertexItem(QGraphicsEllipseItem):
         font.setWeight(QFont.Weight.Medium)
         self._label.setFont(font)
         self.set_role(None)
+
+    def attach_edge(self, edge: "EdgeItem") -> None:
+        self._edges.add(edge)
+
+    def detach_edge(self, edge: "EdgeItem") -> None:
+        self._edges.discard(edge)
+
+    def incident_edges(self) -> tuple["EdgeItem", ...]:
+        return tuple(self._edges)
+
+    def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: object) -> object:
+        if change == self.GraphicsItemChange.ItemPositionHasChanged:
+            for edge in self._edges:
+                edge.update_geometry()
+        return super().itemChange(change, value)
 
     def set_role(self, role: Literal["S", "T"] | None) -> None:
         self.role = role

@@ -2,7 +2,12 @@ from math import hypot
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainterPath, QPen
-from PySide6.QtWidgets import QApplication, QGraphicsPathItem, QGraphicsSimpleTextItem
+from PySide6.QtWidgets import (
+    QApplication,
+    QGraphicsItem,
+    QGraphicsPathItem,
+    QGraphicsSimpleTextItem,
+)
 
 from flow import Edge
 
@@ -29,7 +34,17 @@ class EdgeItem(QGraphicsPathItem):
         font = self._label.font()
         font.setPixelSize(14)
         self._label.setFont(font)
-        self.update_geometry()
+
+    def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: object) -> object:
+        if change == self.GraphicsItemChange.ItemSceneHasChanged:
+            if value is None:
+                self._source.detach_edge(self)
+                self._target.detach_edge(self)
+            else:
+                self._source.attach_edge(self)
+                self._target.attach_edge(self)
+                self.update_geometry()
+        return super().itemChange(change, value)
 
     def update_geometry(self) -> None:
         source = self._source.scenePos()
