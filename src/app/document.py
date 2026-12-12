@@ -53,19 +53,21 @@ class GraphDocument:
         self._graph.remove_edge(edge_id)
         self.reset()
 
-    def set_source(self, vertex_id: int) -> None:
+    def set_source(self, vertex_id: int | None) -> None:
         self._validate_terminal(vertex_id, self._sink)
         if vertex_id != self._source:
             self._source = vertex_id
             self.reset()
 
-    def set_sink(self, vertex_id: int) -> None:
+    def set_sink(self, vertex_id: int | None) -> None:
         self._validate_terminal(vertex_id, self._source)
         if vertex_id != self._sink:
             self._sink = vertex_id
             self.reset()
 
-    def _validate_terminal(self, vertex_id: int, other: int | None) -> None:
+    def _validate_terminal(self, vertex_id: int | None, other: int | None) -> None:
+        if vertex_id is None:
+            return
         if not self._graph.has_vertex(vertex_id):
             raise ValueError("Vertex must exist in the graph")
         if vertex_id == other:

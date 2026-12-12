@@ -56,6 +56,24 @@ def test_calculation_requires_both_terminals(missing: str) -> None:
         assert doc.result() is None
 
 
+@pytest.mark.parametrize("role", ["source", "sink"])
+def test_clearing_terminal_discards_progress(
+    document: GraphDocument, role: str
+) -> None:
+    direct = document.edges[0]
+    document.step()
+    if role == "source":
+        document.set_source(None)
+        assert document.source is None and document.sink == direct.target
+    else:
+        document.set_sink(None)
+        assert document.sink is None and document.source == direct.source
+
+    assert document.result() is None
+    with pytest.raises(ValueError):
+        document.run()
+
+
 def test_failed_and_redundant_edits_preserve_progress(document: GraphDocument) -> None:
     direct = document.edges[0]
     document.step()

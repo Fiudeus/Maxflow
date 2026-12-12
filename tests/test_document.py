@@ -49,6 +49,35 @@ def test_invalid_vertex_preserves_both_terminals(
         assert document.sink == b
 
 
+def test_swapping_terminals_preserves_the_directed_edge() -> None:
+    document = GraphDocument()
+    a, b = document.add_vertex(), document.add_vertex()
+    edge = document.add_edge(a, b, 5)
+    document.set_source(a)
+    document.set_sink(b)
+
+    document.set_source(None)
+    document.set_sink(a)
+    document.set_source(b)
+
+    assert document.source == b
+    assert document.sink == a
+    assert document.edges == (edge,)
+
+
+def test_both_terminals_can_remain_unassigned() -> None:
+    document = GraphDocument()
+    document.set_source(document.add_vertex())
+    document.set_sink(document.add_vertex())
+
+    document.set_source(None)
+    document.set_sink(None)
+    document.set_sink(None)
+
+    assert document.source is None
+    assert document.sink is None
+
+
 def test_same_vertex_cannot_be_both_source_and_sink() -> None:
     document = GraphDocument()
     a, b = document.add_vertex(), document.add_vertex()
