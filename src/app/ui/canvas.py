@@ -22,6 +22,7 @@ class GraphCanvas(QGraphicsView):
     vertex_requested = Signal(QPointF)
     edge_requested = Signal(int, int)
     vertex_removal_requested = Signal(int)
+    edge_removal_requested = Signal(int)
     source_requested = Signal(object)
     sink_requested = Signal(object)
 
@@ -89,12 +90,15 @@ class GraphCanvas(QGraphicsView):
 
         item = self.itemAt(event.pos())
         if item is not None:
-            vertex = item.topLevelItem()
-            if isinstance(vertex, VertexItem):
-                self._show_vertex_menu(vertex, event.globalPos())
-                event.accept()
+            item = item.topLevelItem()
+            if isinstance(item, VertexItem):
+                self._show_vertex_menu(item, event.globalPos())
+            elif isinstance(item, EdgeItem):
+                self._show_edge_menu(item, event.globalPos())
             else:
                 super().contextMenuEvent(event)
+                return
+            event.accept()
             return
 
         position = self.mapToScene(event.pos())
@@ -135,6 +139,12 @@ class GraphCanvas(QGraphicsView):
         elif action is remove:
             self.vertex_removal_requested.emit(vertex.vertex_id)
 
+    def _show_edge_menu(self, edge: EdgeItem, position: QPoint) -> None:
+        menu = QMenu()
+        remove = menu.addAction("Удалить ребро")
+        if menu.exec(position) is remove:
+            self.edge_removal_requested.emit(edge.edge_id)
+
     def _start_edge(self, vertex: VertexItem) -> None:
         self._edge_source = vertex
         self.setMouseTracking(True)
@@ -152,7 +162,7 @@ class GraphCanvas(QGraphicsView):
         self.setMouseTracking(False)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        if self._edge_source is not None:
+        if self._edge_source is not None or event.button() == Qt.MouseButton.RightButton:
             event.accept()
             return
         super().mousePressEvent(event)

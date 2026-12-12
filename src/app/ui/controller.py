@@ -19,6 +19,7 @@ class Controller(QObject):
         window.canvas.vertex_requested.connect(self._add_vertex)
         window.canvas.edge_requested.connect(self._add_edge)
         window.canvas.vertex_removal_requested.connect(self._remove_vertex)
+        window.canvas.edge_removal_requested.connect(self._remove_edge)
         window.canvas.graph_scene.selectionChanged.connect(
             self._update_properties, Qt.ConnectionType.QueuedConnection
         )
@@ -68,6 +69,12 @@ class Controller(QObject):
         self._update_graph_info()
         self._window.panel.show_edge(edge, 0)
         self._window.panel.focus_capacity()
+
+    def _remove_edge(self, edge_id: int) -> None:
+        self._document.remove_edge(edge_id)
+        self._window.canvas.graph_scene.remove_edge(edge_id)
+        self._window.panel.show_error("")
+        self._update_graph_info()
 
     def _set_capacity(self, edge_id: int, capacity: int) -> None:
         edge = self._document.set_capacity(edge_id, capacity)
