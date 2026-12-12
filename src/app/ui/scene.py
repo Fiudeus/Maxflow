@@ -15,14 +15,17 @@ class GraphScene(QGraphicsScene):
         super().__init__(parent)
         self._vertices: dict[int, VertexItem] = {}
         self._edges: dict[int, EdgeItem] = {}
+        self._by_endpoints: dict[tuple[int, int], EdgeItem] = {}
         self._terminal_ids: set[int] = set()
 
     def has_vertices(self) -> bool:
         return bool(self._vertices)
 
     def clear(self) -> None:
-        for edge_id in tuple(self._edges):
-            self.remove_edge(edge_id)
+        for edge in self._edges.values():
+            self.removeItem(edge)
+        self._edges.clear()
+        self._by_endpoints.clear()
         self._vertices.clear()
         self._terminal_ids.clear()
         super().clear()
@@ -58,8 +61,13 @@ class GraphScene(QGraphicsScene):
         source = self._vertices[edge.source]
         target = self._vertices[edge.target]
         item = EdgeItem(edge, source, target)
+        reverse = self._by_endpoints.get((edge.target, edge.source))
+        if reverse is not None:
+            reverse.set_curved(True)
+            item.set_curved(True)
         self.addItem(item)
         self._edges[edge.id] = item
+        self._by_endpoints[item.endpoints] = item
 
     def select_edge(self, edge_id: int) -> None:
         self.clearSelection()
@@ -67,7 +75,12 @@ class GraphScene(QGraphicsScene):
 
     def remove_edge(self, edge_id: int) -> None:
         edge = self._edges.pop(edge_id)
+        source, target = edge.endpoints
+        del self._by_endpoints[edge.endpoints]
         self.removeItem(edge)
+        reverse = self._by_endpoints.get((target, source))
+        if reverse is not None:
+            reverse.set_curved(False)
 
     def show_terminals(self, source: int | None, sink: int | None) -> None:
         current = {i for i in (source, sink) if i is not None}
