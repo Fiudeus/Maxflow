@@ -1,6 +1,6 @@
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QBrush, QMouseEvent, QPainter, QPixmap, QResizeEvent
-from PySide6.QtWidgets import QFrame, QGraphicsView
+from PySide6.QtGui import QBrush, QContextMenuEvent, QMouseEvent, QPainter, QPixmap, QResizeEvent
+from PySide6.QtWidgets import QFrame, QGraphicsView, QMenu
 
 from .scene import GraphScene
 
@@ -31,21 +31,30 @@ class GraphCanvas(QGraphicsView):
         bounds = self.graph_scene.itemsBoundingRect()
         self.graph_scene.setSceneRect(visible.united(bounds))
 
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.RightButton and self._try_request_vertex(event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        if self.itemAt(event.pos()) is not None:
+            super().contextMenuEvent(event)
             return
-        super().mousePressEvent(event)
+
+        position = self.mapToScene(event.pos())
+        menu = QMenu()
+        create = menu.addAction("Создать вершину")
+        menu.addSeparator()
+        arrange = menu.addAction("Расположить по кругу")
+        arrange.setEnabled(self.graph_scene.has_vertices())
+
+        action = menu.exec(event.globalPos())
+        if action is create:
+            self.vertex_requested.emit(position)
+        elif action is arrange:
+            visible = self.mapToScene(self.viewport().rect()).boundingRect()
+            self.graph_scene.arrange_in_circle(visible)
+        event.accept()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and self._try_request_vertex(event):
+        point = event.position().toPoint()
+        if event.button() == Qt.MouseButton.LeftButton and self.itemAt(point) is None:
+            self.vertex_requested.emit(self.mapToScene(point))
+            event.accept()
             return
         super().mouseDoubleClickEvent(event)
-
-    def _try_request_vertex(self, event: QMouseEvent) -> bool:
-        point = event.position().toPoint()
-        if self.itemAt(point) is not None:
-            return False
-
-        self.vertex_requested.emit(self.mapToScene(point))
-        event.accept()
-        return True
