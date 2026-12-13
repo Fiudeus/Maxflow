@@ -1,7 +1,35 @@
 import pytest
 
 from app.document import GraphDocument
-from flow import Edge
+from flow import Edge, Graph
+
+
+def test_restored_document_starts_fresh_and_follows_edge_order() -> None:
+    edges = [Edge(9, 2, 5, 3), Edge(1, 2, 8, 4), Edge(7, 5, 8, 3)]
+    document = GraphDocument(Graph.from_records([2, 5, 8], edges), source=2, sink=8)
+
+    assert document.result() is None
+    step = document.step()
+    assert step is not None
+    assert [arc.edge_id for arc in step.path] == [9, 7]
+    assert document.run().total_flow == 7
+    document.remove_vertex(5)
+    assert document.result() is None
+    assert document.edges == (edges[1],)
+
+
+@pytest.mark.parametrize("source,sink", [(None, None), (2, None), (None, 5)])
+def test_restored_document_allows_unassigned_terminals(
+    source: int | None, sink: int | None
+) -> None:
+    document = GraphDocument(Graph.from_records([2, 5], []), source=source, sink=sink)
+    assert (document.source, document.sink) == (source, sink)
+
+
+@pytest.mark.parametrize("source,sink", [(2, 2), (3, 5), (2, 3)])
+def test_restored_document_checks_terminals(source: int, sink: int) -> None:
+    with pytest.raises(ValueError):
+        GraphDocument(Graph.from_records([2, 5], []), source=source, sink=sink)
 
 
 def test_new_document_has_its_own_empty_graph_and_no_terminals() -> None:

@@ -2,11 +2,16 @@ from flow import Edge, FlowResult, FlowStep, FordFulkerson, Graph
 
 
 class GraphDocument:
-    def __init__(self) -> None:
-        self._graph = Graph()
+    def __init__(
+        self, graph: Graph | None = None, *, source: int | None = None, sink: int | None = None
+    ) -> None:
+        """Take ownership of the supplied graph. Edit it through this document."""
+        self._graph = Graph() if graph is None else graph
         self._source: int | None = None
         self._sink: int | None = None
         self._solver: FordFulkerson | None = None
+        self.set_source(source)
+        self.set_sink(sink)
 
     @property
     def vertex_count(self) -> int:

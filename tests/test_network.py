@@ -1,6 +1,6 @@
 import pytest
 
-from flow import Graph
+from flow import Edge, Graph
 
 
 @pytest.fixture
@@ -9,6 +9,60 @@ def graph() -> Graph:
     network.add_vertex()
     network.add_vertex()
     return network
+
+
+def test_empty_records_start_both_id_sequences_at_one() -> None:
+    graph = Graph.from_records([], [])
+    assert graph.add_vertex() == 1
+    assert graph.add_vertex() == 2
+    assert graph.add_edge(1, 2, 0).id == 1
+
+
+def test_from_records_preserves_order_and_continues_each_id_sequence() -> None:
+    forward = Edge(30, 2, 8, 5)
+    backward = Edge(2, 8, 2, 0)
+    graph = Graph.from_records([8, 5, 2], [forward, backward])
+
+    assert graph.vertices == {2, 5, 8}
+    assert graph.incident_edges(5) == ()
+    assert graph.edges == (forward, backward)
+    assert graph.incident_edges(8) == (forward, backward)
+    assert graph.add_vertex() == 9
+    with pytest.raises(ValueError):
+        graph.add_edge(2, 8, 7)
+
+    graph.remove_edge(30)
+    new_edge = graph.add_edge(2, 8, 7)
+    assert new_edge.id == 31
+    assert graph.incident_edges(2) == (backward, new_edge)
+
+
+@pytest.mark.parametrize(
+    "bad_id,error", [(0, ValueError), (-1, ValueError), (True, TypeError), (1.0, TypeError)]
+)
+def test_from_records_requires_positive_integer_ids(
+    bad_id: object, error: type[Exception]
+) -> None:
+    with pytest.raises(error):
+        Graph.from_records([bad_id], [])
+    with pytest.raises(error):
+        Graph.from_records([1, 2], [Edge(bad_id, 1, 2, 5)])
+
+
+def test_from_records_rejects_duplicate_ids() -> None:
+    with pytest.raises(ValueError):
+        Graph.from_records([1, 2, 1], [])
+    with pytest.raises(ValueError):
+        Graph.from_records([1, 2], [Edge(4, 1, 2, 3), Edge(4, 2, 1, 5)])
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [Edge(2, 1, 3, 5), Edge(2, 1, 1, 5), Edge(2, 1, 2, 7), Edge(2, 2, 1, -1)],
+)
+def test_from_records_checks_each_edge(invalid: Edge) -> None:
+    with pytest.raises(ValueError):
+        Graph.from_records([1, 2], [Edge(1, 1, 2, 5), invalid])
 
 
 def test_add_vertex_assigns_an_id_and_stores_the_vertex() -> None:
