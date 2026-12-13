@@ -19,6 +19,7 @@ class SidePanel(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self._calculating = False
         self.setMinimumWidth(200)
         layout = QGridLayout(self)
         layout.setContentsMargins(20, 24, 20, 24)
@@ -128,7 +129,7 @@ class SidePanel(QWidget):
         self._run_button = self._command_button("Рассчитать поток", self.run_requested)
         self._step_button = self._command_button("Следующий шаг", self.step_requested)
         self._reset_button = QPushButton("Сброс")
-        self._reset_button.setToolTip("Сбросить расчёт, сохранив граф, исток и сток.")
+        self._reset_button.setToolTip("Остановить и сбросить расчёт, сохранив граф, исток и сток.")
         self._reset_button.clicked.connect(self.reset_requested)
         layout.addWidget(self._run_button, 0, 0, 1, 2)
         actions = QHBoxLayout()
@@ -214,7 +215,17 @@ class SidePanel(QWidget):
         self._error.setText(error)
         self._error.setVisible(bool(error))
 
+    def set_calculating(self, busy: bool) -> None:
+        self._calculating = busy
+        for control in (
+            self._import_button, self._export_button, self._generate_button, self._clear_button,
+            self._source, self._sink, self._capacity,
+        ):
+            control.setEnabled(not busy)
+        self._update_calculation_buttons()
+
     def show_busy(self, message: str) -> None:
+        self._reset_button.setEnabled(True)
         self._flow_title.setText(message)
         self._total_flow.clear()
         self._step_count.clear()
@@ -222,7 +233,8 @@ class SidePanel(QWidget):
     def _update_calculation_buttons(self) -> None:
         # A click can commit the last edit before the command is sent.
         has_terminals = bool(self._source.text() and self._sink.text())
-        enabled = self._can_calculate or (has_terminals and self._edited_field() is not None)
+        pending_edit = has_terminals and self._edited_field() is not None
+        enabled = not self._calculating and (self._can_calculate or pending_edit)
         self._run_button.setEnabled(enabled)
         self._step_button.setEnabled(enabled)
 

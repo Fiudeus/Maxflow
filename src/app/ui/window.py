@@ -28,7 +28,7 @@ class MainWindow(QMainWindow):
     def set_calculating(self, busy: bool) -> None:
         self.canvas.viewport().setUpdatesEnabled(not busy)
         self.canvas.setEnabled(not busy)
-        self.panel.setEnabled(not busy)
+        self.panel.set_calculating(busy)
 
     def choose_import_path(self) -> Path | None:
         filename, _ = QFileDialog.getOpenFileName(self, "Импорт графа", filter="JSON (*.json)")

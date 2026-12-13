@@ -111,24 +111,29 @@ class Controller(QObject):
         try:
             self._show_result(result)
         except Exception as error:
-            self._clear_failed_run(f"Не удалось показать результат. {error}")
+            self._window.panel.show_error(f"Не удалось показать результат. {error}")
+            self._clear_calculation()
         finally:
             self._window.set_calculating(False)
 
     def _fail_run(self, message: str) -> None:
         self._window.set_calculating(False)
-        self._clear_failed_run(f"Не удалось завершить расчёт. {message}")
-
-    def _clear_failed_run(self, message: str) -> None:
-        self._document.reset()
-        self._step_changes = {}
-        self._window.panel.show_error(message)
-        self._window.canvas.graph_scene.show_flows({}, {})
-        self._show_result(None)
+        self._window.panel.show_error(f"Не удалось завершить расчёт. {message}")
+        self._clear_calculation()
 
     def _reset(self) -> None:
+        self._runner.stop()
+        try:
+            self._clear_calculation()
+        finally:
+            self._window.set_calculating(False)
+
+    def _clear_calculation(self) -> None:
         self._document.reset()
-        self._show_calculation(None)
+        self._step_changes = {}
+        # Some edges may already show flows before the result reaches the panel.
+        self._window.canvas.graph_scene.show_flows({}, {})
+        self._show_result(None)
 
     def _show_calculation(self, result: FlowResult | None) -> None:
         if result is None or result.finished:
