@@ -25,6 +25,11 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(splitter)
         splitter.setSizes([256, self.width() - 256])
 
+    def set_calculating(self, busy: bool) -> None:
+        self.canvas.viewport().setUpdatesEnabled(not busy)
+        self.canvas.setEnabled(not busy)
+        self.panel.setEnabled(not busy)
+
     def choose_import_path(self) -> Path | None:
         filename, _ = QFileDialog.getOpenFileName(self, "Импорт графа", filter="JSON (*.json)")
         return Path(filename) if filename else None

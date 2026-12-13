@@ -6,6 +6,7 @@ from flow import FlowResult, generate_graph
 
 from ..document import GraphDocument
 from ..storage import Positions, load, save
+from .calculation import CalculationRunner
 from .items import EdgeItem, VertexItem
 from .window import MainWindow
 
@@ -17,6 +18,10 @@ class Controller(QObject):
         super().__init__(window)
         self._window = window
         self._displayed_result: FlowResult | None = None
+        self._runner = CalculationRunner(self)
+        self._runner.updating.connect(lambda: window.panel.show_busy("Обновление графа…"))
+        self._runner.finished.connect(self._finish_run)
+        self._runner.failed.connect(self._fail_run)
         window.panel.import_requested.connect(self._import_graph)
         window.panel.export_requested.connect(self._export_graph)
         window.panel.generate_requested.connect(self._generate_graph)
@@ -96,20 +101,39 @@ class Controller(QObject):
         self._show_calculation(self._document.result())
 
     def _run(self) -> None:
-        self._show_calculation(self._document.run())
+        self._window.panel.show_error("")
+        self._window.panel.show_busy("Идёт расчёт…")
+        self._window.set_calculating(True)
+        self._runner.start(self._document, self._window.canvas.graph_scene)
+
+    def _finish_run(self, result: FlowResult) -> None:
+        self._step_changes = {}
+        self._show_result(result)
+        self._window.set_calculating(False)
+
+    def _fail_run(self, message: str) -> None:
+        self._window.set_calculating(False)
+        self._document.reset()
+        self._step_changes = {}
+        self._show_result(None)
+        self._window.panel.show_error(f"Не удалось завершить расчёт. {message}")
+        self._window.canvas.graph_scene.show_flows({}, {})
 
     def _reset(self) -> None:
         self._document.reset()
         self._show_calculation(None)
 
     def _show_calculation(self, result: FlowResult | None) -> None:
-        ready = self._document.source is not None and self._document.sink is not None
-        self._window.panel.show_calculation(result, ready)
         if result is None or result.finished:
             self._step_changes = {}
         if result is not None or self._displayed_result is not None:
             flows = result.edge_flows if result is not None else {}
             self._window.canvas.graph_scene.show_flows(flows, self._step_changes)
+        self._show_result(result)
+
+    def _show_result(self, result: FlowResult | None) -> None:
+        ready = self._document.source is not None and self._document.sink is not None
+        self._window.panel.show_calculation(result, ready)
         self._displayed_result = result
         self._update_properties()
 

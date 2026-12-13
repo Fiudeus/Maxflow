@@ -205,6 +205,11 @@ class SidePanel(QWidget):
         self._error.setText(error)
         self._error.setVisible(bool(error))
 
+    def show_busy(self, message: str) -> None:
+        self._flow_title.setText(message)
+        self._total_flow.clear()
+        self._step_count.clear()
+
     def show_calculation(self, result: FlowResult | None, ready: bool) -> None:
         finished = result is not None and result.finished
         self._run_button.setEnabled(ready and not finished)
