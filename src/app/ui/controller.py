@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QPointF, Qt, Slot
 
-from flow import FlowResult
+from flow import FlowResult, generate_graph
 
 from ..document import GraphDocument
 from ..storage import Positions, load, save
@@ -19,6 +19,7 @@ class Controller(QObject):
         self._displayed_result: FlowResult | None = None
         window.panel.import_requested.connect(self._import_graph)
         window.panel.export_requested.connect(self._export_graph)
+        window.panel.generate_requested.connect(self._generate_graph)
         window.panel.clear_graph_requested.connect(self._clear_graph)
         window.panel.step_requested.connect(self._step)
         window.panel.run_requested.connect(self._run)
@@ -67,6 +68,15 @@ class Controller(QObject):
             )
         except ValueError:
             self._window.show_export_error("Данные графа не удалось записать в формате JSON.")
+
+    def _generate_graph(self) -> None:
+        counts = self._window.choose_graph_size()
+        if counts is None:
+            return
+
+        vertex_count, edge_count = counts
+        graph = generate_graph(vertex_count, edge_count)
+        self.replace_document(GraphDocument(graph))
 
     def _clear_graph(self) -> None:
         if self._document.vertex_count > 0 and self._window.confirm_clear_graph():

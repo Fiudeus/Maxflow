@@ -4,6 +4,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QSplitter
 
 from .canvas import GraphCanvas
+from .generation_dialog import GenerationDialog
 from .panels import SidePanel
 
 
@@ -45,6 +46,12 @@ class MainWindow(QMainWindow):
 
     def show_export_error(self, message: str) -> None:
         QMessageBox.warning(self, "Не удалось сохранить граф", message)
+
+    def choose_graph_size(self) -> tuple[int, int] | None:
+        dialog = GenerationDialog(self)
+        counts = dialog.counts() if dialog.exec() else None
+        dialog.deleteLater()
+        return counts
 
     def confirm_clear_graph(self) -> bool:
         dialog = QMessageBox(self)
