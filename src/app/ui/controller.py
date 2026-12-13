@@ -172,6 +172,9 @@ class Controller(QObject):
         vertices = [item.vertex_id for item in selected if isinstance(item, VertexItem)]
         edges = [item.edge for item in selected if isinstance(item, EdgeItem)]
         flow = 0
+        change = 0
         if len(edges) == 1 and not vertices and self._displayed_result is not None:
-            flow = self._displayed_result.edge_flows[edges[0].id]
-        self._window.panel.show_selection(vertices, edges, flow)
+            edge_id = edges[0].id
+            flow = self._displayed_result.edge_flows[edge_id]
+            change = self._step_changes.get(edge_id, 0)
+        self._window.panel.show_selection(vertices, edges, flow, change)

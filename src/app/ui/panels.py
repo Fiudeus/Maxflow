@@ -149,6 +149,9 @@ class SidePanel(QWidget):
         self._capacity_error.setWordWrap(True)
         self._capacity_error.hide()
         fields.addWidget(self._capacity_error, 3, 0, 1, 2)
+        self._step_info = QLabel()
+        self._step_info.setWordWrap(True)
+        fields.addWidget(self._step_info, 4, 0, 1, 2)
         self._capacity.editingFinished.connect(self._submit_capacity)
         return widget
 
@@ -210,9 +213,11 @@ class SidePanel(QWidget):
             self._total_flow.setText(str(result.total_flow))
             self._step_count.setText(str(result.step_count))
 
-    def show_selection(self, vertex_ids: list[int], edges: list[Edge], flow: int = 0) -> None:
+    def show_selection(
+        self, vertex_ids: list[int], edges: list[Edge], flow: int = 0, change: int = 0
+    ) -> None:
         if not vertex_ids and len(edges) == 1:
-            self.show_edge(edges[0], flow)
+            self.show_edge(edges[0], flow, change)
             return
 
         self._selected_edge = None
@@ -226,9 +231,21 @@ class SidePanel(QWidget):
             text = f"Вершина {vertex_ids[0]}"
         self._selection.setText(text)
 
-    def show_edge(self, edge: Edge, flow: int) -> None:
+    def show_edge(self, edge: Edge, flow: int, change: int) -> None:
         self._selection.setText(f"Ребро {edge.id}   ·   {edge.source} → {edge.target}")
         self._flow.setText(str(flow))
+        self._step_info.setVisible(change != 0)
+        if change > 0:
+            self._step_info.setText(
+                f"Прямой проход {edge.source} → {edge.target}.\n"
+                f"Поток увеличился на {change}."
+            )
+        elif change < 0:
+            self._step_info.setText(
+                f"Обратный проход {edge.target} → {edge.source}.\n"
+                f"Поток на ребре {edge.source} → {edge.target}\n"
+                f"уменьшился на {abs(change)}."
+            )
         if self._selected_edge is not edge:
             self._selected_edge = edge
             self._capacity.setText(str(edge.capacity))
