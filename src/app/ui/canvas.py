@@ -76,13 +76,20 @@ class GraphCanvas(QGraphicsView):
             self.resetTransform()
             self.setSceneRect(QRectF(self.viewport().rect()))
 
-    def reset_graph(self, vertex_ids: frozenset[int], edges: tuple[Edge, ...]) -> None:
+    def reset_graph(
+        self,
+        vertex_ids: frozenset[int],
+        edges: tuple[Edge, ...],
+        positions: dict[int, tuple[float, float]] | None = None,
+    ) -> None:
         self._clear_edge_preview()
         self.graph_scene.clear()
         area = QRectF(self.viewport().rect())
         for vertex_id in vertex_ids:
-            self.graph_scene.add_vertex(vertex_id, area.center())
-        self.graph_scene.arrange_in_circle(area)
+            point = area.center() if positions is None else QPointF(*positions[vertex_id])
+            self.graph_scene.add_vertex(vertex_id, point)
+        if positions is None:
+            self.graph_scene.arrange_in_circle(area)
         for edge in edges:
             self.graph_scene.add_edge(edge)
         if self.isVisible():

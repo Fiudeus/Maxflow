@@ -24,6 +24,13 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(splitter)
         splitter.setSizes([256, self.width() - 256])
 
+    def choose_import_path(self) -> Path | None:
+        filename, _ = QFileDialog.getOpenFileName(self, "Импорт графа", filter="JSON (*.json)")
+        return Path(filename) if filename else None
+
+    def show_import_error(self, message: str) -> None:
+        QMessageBox.warning(self, "Не удалось открыть граф", message)
+
     def choose_export_path(self) -> Path | None:
         dialog = QFileDialog(self, "Экспорт графа")
         dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
