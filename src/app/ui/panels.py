@@ -22,8 +22,7 @@ class SidePanel(QWidget):
         layout.setContentsMargins(20, 24, 20, 24)
         layout.setVerticalSpacing(12)
 
-        self._export_button = QPushButton("Экспорт…")
-        self._export_button.clicked.connect(self.export_requested)
+        self._export_button = self._command_button("Экспорт…", self.export_requested)
         self._clear_button = QPushButton("Очистить граф")
         self._clear_button.setToolTip(
             "Удалить все вершины и рёбра без сохранения. Нумерация начнётся с 1."
@@ -83,18 +82,38 @@ class SidePanel(QWidget):
         self.show_selection([], [])
         layout.setRowStretch(14, 1)
 
+    def _command_button(self, text: str, requested: SignalInstance) -> QPushButton:
+        button = QPushButton(text)
+        # Keep the editor focused until clicked so we can detect a pending edit.
+        button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+        def request() -> None:
+            field = self.focusWidget()
+            pending_edit = isinstance(field, QLineEdit) and field.isModified()
+            button.setFocus()
+            if pending_edit:
+                error = self._capacity_error if field is self._capacity else self._error
+                if error.isVisible():
+                    field.setFocus()
+                    field.selectAll()
+                    return
+
+            if button.isEnabled():
+                requested.emit()
+
+        button.clicked.connect(request)
+        return button
+
     def _create_calculation_controls(self) -> QWidget:
         widget = QWidget()
         layout = QGridLayout(widget)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setVerticalSpacing(8)
         layout.setColumnStretch(0, 1)
-        self._run_button = QPushButton("Рассчитать поток")
-        self._step_button = QPushButton("Следующий шаг")
+        self._run_button = self._command_button("Рассчитать поток", self.run_requested)
+        self._step_button = self._command_button("Следующий шаг", self.step_requested)
         self._reset_button = QPushButton("Сброс")
         self._reset_button.setToolTip("Сбросить расчёт, сохранив граф, исток и сток.")
-        self._run_button.clicked.connect(self.run_requested)
-        self._step_button.clicked.connect(self.step_requested)
         self._reset_button.clicked.connect(self.reset_requested)
         layout.addWidget(self._run_button, 0, 0, 1, 2)
         actions = QHBoxLayout()
