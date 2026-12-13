@@ -108,16 +108,23 @@ class Controller(QObject):
 
     def _finish_run(self, result: FlowResult) -> None:
         self._step_changes = {}
-        self._show_result(result)
-        self._window.set_calculating(False)
+        try:
+            self._show_result(result)
+        except Exception as error:
+            self._clear_failed_run(f"Не удалось показать результат. {error}")
+        finally:
+            self._window.set_calculating(False)
 
     def _fail_run(self, message: str) -> None:
         self._window.set_calculating(False)
+        self._clear_failed_run(f"Не удалось завершить расчёт. {message}")
+
+    def _clear_failed_run(self, message: str) -> None:
         self._document.reset()
         self._step_changes = {}
-        self._show_result(None)
-        self._window.panel.show_error(f"Не удалось завершить расчёт. {message}")
+        self._window.panel.show_error(message)
         self._window.canvas.graph_scene.show_flows({}, {})
+        self._show_result(None)
 
     def _reset(self) -> None:
         self._document.reset()
@@ -133,7 +140,10 @@ class Controller(QObject):
 
     def _show_result(self, result: FlowResult | None) -> None:
         ready = self._document.source is not None and self._document.sink is not None
-        self._window.panel.show_calculation(result, ready)
+        if result is None:
+            self._window.panel.clear_calculation(ready)
+        else:
+            self._window.panel.show_calculation(result, ready)
         self._displayed_result = result
         self._update_properties()
 

@@ -88,7 +88,7 @@ class SidePanel(QWidget):
             field.editingFinished.connect(self._update_calculation_buttons)
 
         self.show_counts(0, 0)
-        self.show_calculation(None, ready=False)
+        self.clear_calculation(ready=False)
         self.show_selection([], [])
         layout.setRowStretch(14, 1)
 
@@ -226,19 +226,21 @@ class SidePanel(QWidget):
         self._run_button.setEnabled(enabled)
         self._step_button.setEnabled(enabled)
 
-    def show_calculation(self, result: FlowResult | None, ready: bool) -> None:
-        finished = result is not None and result.finished
-        self._can_calculate = ready and not finished
+    def clear_calculation(self, ready: bool) -> None:
+        self._can_calculate = ready
         self._update_calculation_buttons()
-        self._reset_button.setEnabled(result is not None)
-        if result is None:
-            self._flow_title.setText("Расчёт не запущен")
-            self._total_flow.clear()
-            self._step_count.setText("0")
-        else:
-            self._flow_title.setText("Максимальный поток" if finished else "Текущий поток")
-            self._total_flow.setText(str(result.total_flow))
-            self._step_count.setText(str(result.step_count))
+        self._reset_button.setEnabled(False)
+        self._flow_title.setText("Расчёт не запущен")
+        self._total_flow.clear()
+        self._step_count.setText("0")
+
+    def show_calculation(self, result: FlowResult, ready: bool) -> None:
+        self._can_calculate = ready and not result.finished
+        self._update_calculation_buttons()
+        self._reset_button.setEnabled(True)
+        self._flow_title.setText("Максимальный поток" if result.finished else "Текущий поток")
+        self._total_flow.setText(str(result.total_flow))
+        self._step_count.setText(str(result.step_count))
 
     def show_selection(
         self, vertex_ids: list[int], edges: list[Edge], flow: int = 0, change: int = 0
