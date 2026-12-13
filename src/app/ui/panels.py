@@ -20,7 +20,6 @@ class SidePanel(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._calculating = False
-        self.setMinimumWidth(200)
         layout = QGridLayout(self)
         layout.setContentsMargins(20, 24, 20, 24)
         layout.setVerticalSpacing(12)
