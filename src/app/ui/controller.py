@@ -88,6 +88,8 @@ class Controller(QObject):
             self.replace_document(GraphDocument())
 
     def replace_document(self, document: GraphDocument, positions: Positions | None = None) -> None:
+        self._runner.stop()
+        self._window.set_calculating(False)
         self._document = document
         self._step_changes: dict[int, int] = {}
         self._window.canvas.reset_graph(document.vertices, document.edges, positions)
