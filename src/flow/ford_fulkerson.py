@@ -9,8 +9,7 @@ class FordFulkerson:
     def __init__(self, graph: Graph, source: int, sink: int) -> None:
         if type(source) is not int or type(sink) is not int:
             raise TypeError("Source and sink IDs must be integers")
-        vertices = graph.vertices
-        if source not in vertices or sink not in vertices:
+        if not graph.has_vertex(source) or not graph.has_vertex(sink):
             raise ValueError("Source and sink must exist in the graph")
         if source == sink:
             raise ValueError("Source and sink must be distinct")
