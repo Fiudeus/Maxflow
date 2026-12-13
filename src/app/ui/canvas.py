@@ -27,9 +27,9 @@ class GraphCanvas(QGraphicsView):
     FIT_MARGIN = 20
 
     vertex_requested = Signal(QPointF)
-    edge_requested = Signal(int, int)
-    vertex_removal_requested = Signal(int)
-    edge_removal_requested = Signal(int)
+    edge_requested = Signal(object, object)
+    vertex_removal_requested = Signal(object)
+    edge_removal_requested = Signal(object)
     source_requested = Signal(object)
     sink_requested = Signal(object)
 
