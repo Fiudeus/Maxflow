@@ -13,6 +13,7 @@ class GraphScene(QGraphicsScene):
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        self.setBspTreeDepth(8)
         self._vertices: dict[int, VertexItem] = {}
         self._edges: dict[int, EdgeItem] = {}
         self._by_endpoints: dict[tuple[int, int], EdgeItem] = {}
