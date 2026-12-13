@@ -49,7 +49,7 @@ class GraphCanvas(QGraphicsView):
         self._preview = QGraphicsLineItem()
         self._preview.setPen(QPen(EdgeItem.HIGHLIGHT, 2, Qt.PenStyle.DashLine))
         self._preview.setZValue(-2)
-        QShortcut(Qt.Key.Key_Escape, self, self._clear_edge_preview)
+        QShortcut(Qt.Key.Key_Escape, self, self.cancel_edge_creation)
 
         tile = QPixmap(18, 18)
         tile.fill(self.palette().base().color())
@@ -82,7 +82,7 @@ class GraphCanvas(QGraphicsView):
         edges: tuple[Edge, ...],
         positions: dict[int, tuple[float, float]] | None = None,
     ) -> None:
-        self._clear_edge_preview()
+        self.cancel_edge_creation()
         self.graph_scene.clear()
         area = QRectF(self.viewport().rect())
         for vertex_id in vertex_ids:
@@ -144,7 +144,7 @@ class GraphCanvas(QGraphicsView):
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         if self._edge_source is not None:
-            self._clear_edge_preview()
+            self.cancel_edge_creation()
             event.accept()
             return
 
@@ -217,7 +217,7 @@ class GraphCanvas(QGraphicsView):
         self._preview.setLine(QLineF(vertex.scenePos(), self.mapToScene(cursor)))
         self.graph_scene.addItem(self._preview)
 
-    def _clear_edge_preview(self) -> None:
+    def cancel_edge_creation(self) -> None:
         if self._edge_source is None:
             return
         self.graph_scene.removeItem(self._preview)
@@ -262,7 +262,7 @@ class GraphCanvas(QGraphicsView):
             return
         if self._edge_source is not None and event.button() == Qt.MouseButton.LeftButton:
             source_id = self._edge_source.vertex_id
-            self._clear_edge_preview()
+            self.cancel_edge_creation()
             point = event.position().toPoint()
             item = self.itemAt(point) if self.viewport().rect().contains(point) else None
             target = item.topLevelItem() if item is not None else None

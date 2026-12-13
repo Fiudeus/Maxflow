@@ -95,12 +95,14 @@ class Controller(QObject):
         self._update_terminals()
 
     def _step(self) -> None:
+        self._window.canvas.cancel_edge_creation()
         step = self._document.step()
         if step is not None:
             self._step_changes = step.changes
         self._show_calculation(self._document.result())
 
     def _run(self) -> None:
+        self._window.canvas.cancel_edge_creation()
         self._window.panel.show_error("")
         self._window.panel.show_busy("Идёт расчёт…")
         self._window.set_calculating(True)
