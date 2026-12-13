@@ -83,10 +83,20 @@ class SidePanel(QWidget):
         self._selected_edge: Edge | None = None
         self._edge_fields = self._create_edge_fields()
         layout.addWidget(self._edge_fields, 13, 0, 1, 2)
+        for field in (self._source, self._sink, self._capacity):
+            field.textChanged.connect(self._update_calculation_buttons)
+            field.editingFinished.connect(self._update_calculation_buttons)
+
         self.show_counts(0, 0)
         self.show_calculation(None, ready=False)
         self.show_selection([], [])
         layout.setRowStretch(14, 1)
+
+    def _edited_field(self) -> QLineEdit | None:
+        field = self.focusWidget()
+        if isinstance(field, QLineEdit) and field.isModified():
+            return field
+        return None
 
     def _command_button(self, text: str, requested: SignalInstance) -> QPushButton:
         button = QPushButton(text)
@@ -94,10 +104,9 @@ class SidePanel(QWidget):
         button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 
         def request() -> None:
-            field = self.focusWidget()
-            pending_edit = isinstance(field, QLineEdit) and field.isModified()
+            field = self._edited_field()
             button.setFocus()
-            if pending_edit:
+            if field is not None:
                 error = self._capacity_error if field is self._capacity else self._error
                 if error.isVisible():
                     field.setFocus()
@@ -210,10 +219,17 @@ class SidePanel(QWidget):
         self._total_flow.clear()
         self._step_count.clear()
 
+    def _update_calculation_buttons(self) -> None:
+        # A click can commit the last edit before the command is sent.
+        has_terminals = bool(self._source.text() and self._sink.text())
+        enabled = self._can_calculate or (has_terminals and self._edited_field() is not None)
+        self._run_button.setEnabled(enabled)
+        self._step_button.setEnabled(enabled)
+
     def show_calculation(self, result: FlowResult | None, ready: bool) -> None:
         finished = result is not None and result.finished
-        self._run_button.setEnabled(ready and not finished)
-        self._step_button.setEnabled(ready and not finished)
+        self._can_calculate = ready and not finished
+        self._update_calculation_buttons()
         self._reset_button.setEnabled(result is not None)
         if result is None:
             self._flow_title.setText("Расчёт не запущен")
