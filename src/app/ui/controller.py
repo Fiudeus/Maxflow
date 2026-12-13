@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject, QPointF, Qt, Slot
 from flow import FlowResult
 
 from ..document import GraphDocument
+from ..storage import save
 from .items import EdgeItem, VertexItem
 from .window import MainWindow
 
@@ -16,6 +17,7 @@ class Controller(QObject):
         super().__init__(window)
         self._window = window
         self._displayed_result: FlowResult | None = None
+        window.panel.export_requested.connect(self._export_graph)
         window.panel.clear_graph_requested.connect(self._clear_graph)
         window.panel.step_requested.connect(self._step)
         window.panel.run_requested.connect(self._run)
@@ -33,6 +35,21 @@ class Controller(QObject):
             view.source_requested.connect(self._set_source)
             view.sink_requested.connect(self._set_sink)
         self.replace_document(document)
+
+    def _export_graph(self) -> None:
+        path = self._window.choose_export_path()
+        if path is None:
+            return
+
+        positions = self._window.canvas.graph_scene.vertex_positions()
+        try:
+            save(path, self._document, positions)
+        except OSError:
+            self._window.show_export_error(
+                "Проверьте права на запись и свободное место или выберите другую папку."
+            )
+        except ValueError:
+            self._window.show_export_error("Данные графа не удалось записать в формате JSON.")
 
     def _clear_graph(self) -> None:
         if self._document.vertex_count > 0 and self._window.confirm_clear_graph():

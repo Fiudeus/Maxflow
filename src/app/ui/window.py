@@ -1,5 +1,7 @@
+from pathlib import Path
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QSplitter
+from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QSplitter
 
 from .canvas import GraphCanvas
 from .panels import SidePanel
@@ -21,6 +23,21 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(1, 1)
         self.setCentralWidget(splitter)
         splitter.setSizes([256, self.width() - 256])
+
+    def choose_export_path(self) -> Path | None:
+        dialog = QFileDialog(self, "Экспорт графа")
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilter("JSON (*.json)")
+        dialog.setDefaultSuffix("json")
+        dialog.selectFile("graph.json")
+        path = None
+        if dialog.exec():
+            path = Path(dialog.selectedFiles()[0])
+        dialog.deleteLater()
+        return path
+
+    def show_export_error(self, message: str) -> None:
+        QMessageBox.warning(self, "Не удалось сохранить граф", message)
 
     def confirm_clear_graph(self) -> bool:
         dialog = QMessageBox(self)

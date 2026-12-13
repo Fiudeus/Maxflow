@@ -21,6 +21,13 @@ class GraphScene(QGraphicsScene):
     def has_vertices(self) -> bool:
         return bool(self._vertices)
 
+    def vertex_positions(self) -> dict[int, tuple[float, float]]:
+        positions = {}
+        for vertex_id, vertex in self._vertices.items():
+            point = vertex.scenePos()
+            positions[vertex_id] = (point.x(), point.y())
+        return positions
+
     def clear(self) -> None:
         for edge in self._edges.values():
             self.removeItem(edge)

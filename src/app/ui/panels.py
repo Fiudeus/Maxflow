@@ -5,6 +5,7 @@ from flow import Edge, FlowResult
 
 
 class SidePanel(QWidget):
+    export_requested = Signal()
     clear_graph_requested = Signal()
     step_requested = Signal()
     run_requested = Signal()
@@ -21,12 +22,18 @@ class SidePanel(QWidget):
         layout.setContentsMargins(20, 24, 20, 24)
         layout.setVerticalSpacing(12)
 
+        self._export_button = QPushButton("Экспорт…")
+        self._export_button.clicked.connect(self.export_requested)
         self._clear_button = QPushButton("Очистить граф")
         self._clear_button.setToolTip(
             "Удалить все вершины и рёбра без сохранения. Нумерация начнётся с 1."
         )
         self._clear_button.clicked.connect(self.clear_graph_requested)
-        layout.addWidget(self._clear_button, 0, 0, 1, 2)
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        actions.addWidget(self._export_button)
+        actions.addWidget(self._clear_button)
+        layout.addLayout(actions, 0, 0, 1, 2)
 
         heading_style = "font-weight: 600; font-size: 15px; padding-bottom: 6px;"
         info = QLabel("Информация о графе")
