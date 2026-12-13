@@ -143,9 +143,10 @@ def test_round_trip_preserves_graph_and_layout_but_starts_fresh(
     assert step is not None and step.total_flow == 3
 
 
-def test_load_without_layout_or_report(tmp_path: Path) -> None:
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_load_without_layout_or_report(tmp_path: Path, encoding: str) -> None:
     path = tmp_path / "graph.json"
-    path.write_text('{"vertices": [8], "edges": [], "sink": 8}', encoding="utf-8")
+    path.write_text('{"vertices": [8], "edges": [], "sink": 8}', encoding=encoding)
     doc, positions = load(path)
     assert doc.vertices == {8}
     assert doc.source is None and doc.sink == 8

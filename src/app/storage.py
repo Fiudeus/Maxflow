@@ -47,7 +47,7 @@ def save(
 
 def load(path: Path) -> tuple[GraphDocument, Positions | None]:
     """Read a graph and optional layout. Validate the report without resuming it."""
-    with path.open(encoding="utf-8") as file:
+    with path.open(encoding="utf-8-sig") as file:
         data = json.load(file, object_pairs_hook=_unique_keys)
 
     if not isinstance(data, dict):
