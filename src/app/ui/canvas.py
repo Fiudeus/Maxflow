@@ -1,6 +1,7 @@
 from PySide6.QtCore import QLineF, QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QBrush,
+    QColor,
     QContextMenuEvent,
     QCursor,
     QMouseEvent,
@@ -51,12 +52,10 @@ class GraphCanvas(QGraphicsView):
         self._preview.setZValue(-2)
         QShortcut(Qt.Key.Key_Escape, self, self.cancel_edge_creation)
 
-        tile = QPixmap(18, 18)
-        tile.fill(self.palette().base().color())
-        dot = self.palette().text().color()
-        dot.setAlpha(42)
+        tile = QPixmap(22, 22)
+        tile.fill(QColor("#f6f8fc"))
         with QPainter(tile) as painter:
-            painter.fillRect(8, 8, 2, 2, dot)
+            painter.fillRect(10, 10, 2, 2, QColor("#cfd8e6"))
         self.setBackgroundBrush(QBrush(tile))
 
         self._empty_hint = QLabel(
@@ -64,6 +63,7 @@ class GraphCanvas(QGraphicsView):
             "Дважды щёлкните по полотну<br>"
             "или нажмите правую кнопку мыши.",
             self.viewport(),
+            objectName="emptyHint",
         )
         self._empty_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._empty_hint.setWordWrap(True)

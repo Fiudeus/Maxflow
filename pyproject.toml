@@ -18,6 +18,12 @@ dev = ["pytest>=8.4,<10"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[tool.setuptools.package-data]
+"app.ui" = ["*.qss", "icons/*.svg"]

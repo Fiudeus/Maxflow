@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QSplitter
+from PySide6.QtWidgets import QFileDialog, QMainWindow, QMessageBox, QScrollArea, QSplitter
 
 from .canvas import GraphCanvas
 from .generation_dialog import GenerationDialog
@@ -17,13 +17,19 @@ class MainWindow(QMainWindow):
         self.panel = SidePanel()
         self.canvas = GraphCanvas()
 
+        sidebar = QScrollArea()
+        sidebar.setWidget(self.panel)
+        sidebar.setWidgetResizable(True)
+        sidebar.setMinimumWidth(
+            self.panel.minimumSizeHint().width() + sidebar.verticalScrollBar().sizeHint().width()
+        )
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.panel)
+        splitter.addWidget(sidebar)
         splitter.addWidget(self.canvas)
         splitter.setChildrenCollapsible(False)
         splitter.setStretchFactor(1, 1)
         self.setCentralWidget(splitter)
-        splitter.setSizes([256, self.width() - 256])
+        splitter.setSizes([296, self.width() - 296])
 
     def set_calculating(self, busy: bool) -> None:
         self.canvas.viewport().setUpdatesEnabled(not busy)

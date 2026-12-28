@@ -1,4 +1,5 @@
 from PySide6.QtCore import Qt, Signal, SignalInstance
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QWidget
 
 from flow import Edge, FlowResult
@@ -19,70 +20,54 @@ class SidePanel(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._calculating = False
         layout = QGridLayout(self)
-        layout.setContentsMargins(20, 24, 20, 24)
-        layout.setVerticalSpacing(12)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setHorizontalSpacing(12)
+        layout.setVerticalSpacing(8)
+        layout.setColumnStretch(0, 1)
+        layout.setColumnStretch(1, 1)
+        layout.addLayout(self._create_graph_actions(), 0, 0, 1, 2)
 
-        self._import_button = self._command_button("Импорт…", self.import_requested)
-        self._export_button = self._command_button("Экспорт…", self.export_requested)
-        self._generate_button = self._command_button("Случайный граф…", self.generate_requested)
-        self._clear_button = QPushButton("Очистить граф")
-        self._clear_button.setToolTip(
-            "Удалить все вершины и рёбра без сохранения. Нумерация начнётся с 1."
-        )
-        self._clear_button.clicked.connect(self.clear_graph_requested)
-        actions = QGridLayout()
-        actions.setSpacing(8)
-        actions.addWidget(self._import_button, 0, 0)
-        actions.addWidget(self._export_button, 0, 1)
-        actions.addWidget(self._generate_button, 1, 0, 1, 2)
-        actions.addWidget(self._clear_button, 2, 0, 1, 2)
-        layout.addLayout(actions, 0, 0, 1, 2)
-
-        heading_style = "font-weight: 600; font-size: 15px; padding-bottom: 6px;"
-        info = QLabel("Информация о графе")
-        info.setStyleSheet(heading_style)
-        layout.addWidget(info, 1, 0, 1, 2)
-
-        self._vertex_count = QLabel()
-        self._edge_count = QLabel()
-        layout.addWidget(QLabel("Вершины"), 2, 0)
-        layout.addWidget(self._vertex_count, 2, 1, Qt.AlignmentFlag.AlignRight)
-        layout.addWidget(QLabel("Рёбра"), 3, 0)
-        layout.addWidget(self._edge_count, 3, 1, Qt.AlignmentFlag.AlignRight)
+        self._vertex_count = QLabel(objectName="vertexCount")
+        self._edge_count = QLabel(objectName="edgeCount")
+        counts = (("Вершины", self._vertex_count), ("Рёбра", self._edge_count))
+        for column, (title, count) in enumerate(counts):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            row.addWidget(QLabel(title))
+            row.addWidget(count)
+            row.addStretch()
+            layout.addLayout(row, 1, column)
 
         self._source = self._id_field(self.source_requested)
         self._sink = self._id_field(self.sink_requested)
-        source_label = QLabel("Исток (S)")
-        sink_label = QLabel("Сток (T)")
+        source_label = QLabel("Исток (S)", objectName="sourceLabel", indent=0)
+        sink_label = QLabel("Сток (T)", objectName="sinkLabel", indent=0)
         source_label.setBuddy(self._source)
         sink_label.setBuddy(self._sink)
-        layout.addWidget(source_label, 4, 0)
-        layout.addWidget(self._source, 4, 1)
-        layout.addWidget(sink_label, 5, 0)
-        layout.addWidget(self._sink, 5, 1)
-        self._error = QLabel()
+        layout.addWidget(source_label, 2, 0)
+        layout.addWidget(sink_label, 2, 1)
+        layout.addWidget(self._source, 3, 0)
+        layout.addWidget(self._sink, 3, 1)
+        self._error = QLabel(objectName="graphError")
         self._error.setWordWrap(True)
         self._error.hide()
-        layout.addWidget(self._error, 6, 0, 1, 2)
+        layout.addWidget(self._error, 4, 0, 1, 2)
 
-        layout.setRowMinimumHeight(7, 12)
-        algorithm = QLabel("Алгоритм")
-        algorithm.setStyleSheet(heading_style)
-        layout.addWidget(algorithm, 8, 0, 1, 2)
-        layout.addWidget(self._create_calculation_controls(), 9, 0, 1, 2)
+        algorithm = QLabel("Алгоритм", objectName="algorithm", indent=0)
+        layout.addWidget(algorithm, 5, 0, 1, 2)
+        layout.addWidget(self._create_calculation_controls(), 6, 0, 1, 2)
 
-        layout.setRowMinimumHeight(10, 12)
-        self._properties = QLabel("Свойства")
-        self._properties.setStyleSheet(heading_style)
-        layout.addWidget(self._properties, 11, 0, 1, 2)
+        self._properties = QLabel("Свойства", objectName="properties", indent=0)
+        layout.addWidget(self._properties, 7, 0, 1, 2)
         self._selection = QLabel()
-        layout.addWidget(self._selection, 12, 0, 1, 2)
+        layout.addWidget(self._selection, 8, 0, 1, 2)
 
         self._selected_edge: Edge | None = None
         self._edge_fields = self._create_edge_fields()
-        layout.addWidget(self._edge_fields, 13, 0, 1, 2)
+        layout.addWidget(self._edge_fields, 9, 0, 1, 2)
         for field in (self._source, self._sink, self._capacity):
             field.textChanged.connect(self._update_calculation_buttons)
             field.editingFinished.connect(self._update_calculation_buttons)
@@ -90,7 +75,33 @@ class SidePanel(QWidget):
         self.show_counts(0, 0)
         self.clear_calculation(ready=False)
         self.show_selection([], [])
-        layout.setRowStretch(14, 1)
+        layout.setRowStretch(10, 1)
+
+    def _create_graph_actions(self) -> QGridLayout:
+        actions = QGridLayout()
+        actions.setSpacing(8)
+        header = QHBoxLayout()
+        header.addWidget(QLabel("Maxflow", objectName="title"), 1)
+        self._clear_button = QPushButton(objectName="clearGraph")
+        self._clear_button.setIcon(QIcon("maxflow:trash.svg"))
+        self._clear_button.setAccessibleName("Очистить граф")
+        self._clear_button.setToolTip(
+            "Очистить граф. Все вершины и рёбра будут удалены без сохранения."
+        )
+        self._clear_button.clicked.connect(self.clear_graph_requested)
+        header.addWidget(self._clear_button)
+        actions.addLayout(header, 0, 0, 1, 2)
+
+        self._import_button = self._command_button("Импорт…", self.import_requested)
+        self._export_button = self._command_button("Экспорт…", self.export_requested)
+        self._generate_button = self._command_button("Случайный граф…", self.generate_requested)
+        self._import_button.setIcon(QIcon("maxflow:import.svg"))
+        self._export_button.setIcon(QIcon("maxflow:export.svg"))
+        self._generate_button.setIcon(QIcon("maxflow:shuffle.svg"))
+        actions.addWidget(self._import_button, 1, 0)
+        actions.addWidget(self._export_button, 1, 1)
+        actions.addWidget(self._generate_button, 2, 0, 1, 2)
+        return actions
 
     def _edited_field(self) -> QLineEdit | None:
         field = self.focusWidget()
@@ -126,8 +137,12 @@ class SidePanel(QWidget):
         layout.setVerticalSpacing(8)
         layout.setColumnStretch(0, 1)
         self._run_button = self._command_button("Рассчитать поток", self.run_requested)
+        self._run_button.setObjectName("run")
+        self._run_button.setIcon(QIcon("maxflow:play.svg"))
         self._step_button = self._command_button("Следующий шаг", self.step_requested)
+        self._step_button.setIcon(QIcon("maxflow:step.svg"))
         self._reset_button = QPushButton("Сброс")
+        self._reset_button.setIcon(QIcon("maxflow:reset.svg"))
         self._reset_button.setToolTip("Остановить и сбросить расчёт, сохранив граф, исток и сток.")
         self._reset_button.clicked.connect(self.reset_requested)
         layout.addWidget(self._run_button, 0, 0, 1, 2)
@@ -139,8 +154,8 @@ class SidePanel(QWidget):
 
         self._flow_title = QLabel()
         self._flow_title.setWordWrap(True)
-        self._total_flow = QLabel()
-        self._step_count = QLabel()
+        self._total_flow = QLabel(objectName="totalFlow")
+        self._step_count = QLabel(objectName="stepCount")
         layout.addWidget(self._flow_title, 2, 0)
         layout.addWidget(self._total_flow, 2, 1, Qt.AlignmentFlag.AlignRight)
         layout.addWidget(QLabel("Шаг"), 3, 0)
@@ -151,8 +166,8 @@ class SidePanel(QWidget):
         widget = QWidget()
         fields = QGridLayout(widget)
         fields.setContentsMargins(0, 0, 0, 0)
-        fields.setVerticalSpacing(8)
-        self._flow = QLabel()
+        fields.setVerticalSpacing(6)
+        self._flow = QLabel(objectName="edgeFlow")
         fields.addWidget(QLabel("Поток"), 0, 0)
         fields.addWidget(self._flow, 0, 1, Qt.AlignmentFlag.AlignRight)
         self._capacity = QLineEdit()
@@ -160,11 +175,11 @@ class SidePanel(QWidget):
         capacity_label.setBuddy(self._capacity)
         fields.addWidget(capacity_label, 1, 0, 1, 2)
         fields.addWidget(self._capacity, 2, 0, 1, 2)
-        self._capacity_error = QLabel()
+        self._capacity_error = QLabel(objectName="capacityError")
         self._capacity_error.setWordWrap(True)
         self._capacity_error.hide()
         fields.addWidget(self._capacity_error, 3, 0, 1, 2)
-        self._step_info = QLabel()
+        self._step_info = QLabel(objectName="stepInfo", indent=0)
         self._step_info.setWordWrap(True)
         fields.addWidget(self._step_info, 4, 0, 1, 2)
         self._capacity.editingFinished.connect(self._submit_capacity)
@@ -275,6 +290,10 @@ class SidePanel(QWidget):
         self._selection.setText(f"Ребро {edge.id}   ·   {edge.source} → {edge.target}")
         self._flow.setText(str(flow))
         self._step_info.setVisible(change != 0)
+        backward = change < 0
+        if change and self._step_info.property("backward") != backward:
+            self._step_info.setProperty("backward", backward)
+            self._step_info.style().polish(self._step_info)
         if change > 0:
             self._step_info.setText(
                 f"Прямой проход {edge.source} → {edge.target}.\n"

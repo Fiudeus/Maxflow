@@ -29,11 +29,12 @@ class GenerationDialog(QDialog):
         self._hint.setMinimumWidth(300)
         form.addRow(self._hint)
         form.addRow(QLabel("Новый граф заменит текущий."))
-        self._warning = QLabel("Для такого графа может не хватить памяти.")
+        self._warning = QLabel("Для такого графа может не хватить памяти.", objectName="warning")
         form.addRow(self._warning)
 
         buttons = QDialogButtonBox()
         self._create = buttons.addButton("Создать", QDialogButtonBox.ButtonRole.AcceptRole)
+        self._create.setObjectName("create")
         buttons.addButton("Отмена", QDialogButtonBox.ButtonRole.RejectRole)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
